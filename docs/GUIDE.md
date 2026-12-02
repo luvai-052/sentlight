@@ -108,6 +108,18 @@ For each email, choose **First open**, **Every open** or **All alerts off** on t
 
 If notifications don't appear, choose **Send a test** in the extension settings. On a Mac, also check **System Settings > Notifications > Google Chrome** and turn off Focus. If more than five alerts arrive at once, four are shown and one notification sums up the rest.
 
+### Hot leads
+
+Sentlight marks an email as a **hot lead**, and sends a Chrome notification, when its likely activity shows one of these patterns:
+
+| Sign | When it appears |
+|---|---|
+| Opened several times | The third separate read. Opens less than 5 minutes apart count as one read. A group email needs one more read for each extra person. |
+| May have been forwarded | It's opened in a country it hasn't been opened in before, or on more than two devices per recipient. Gmail and privacy services hide the reader's device and country, so this only works when the recipient's own mail app loads the image, such as Outlook or Thunderbird, or when someone clicks a link. Someone travelling can look the same. This only works on Cloudflare. |
+| Opened again after weeks | The first likely open or click after 14 days or more of silence, counted from sending or from the last likely activity. |
+
+Hot leads are hints, not proof. Each one alerts you once, and replaces the plain open alert for the same open. Muted emails and emails marked as replied don't count. Choose **Hot leads** on the dashboard to see them all, or turn off **Alert me about hot leads** in the extension settings.
+
 ### Check marks in Gmail
 
 | Check marks | Meaning |
@@ -184,7 +196,8 @@ Tracking rules vary by location. Some places require **consent before tracking**
 - **Sign-ins:** the server stores only hashes of sign-in tokens. For each extension sign-in, it also stores the extension version and when it was last used (updated about once a day, or when the version changes). Admins can see each person's oldest recent version. Website sign-ins last up to 30 days, and extension sign-ins last up to 180 days. Changing or resetting a password ends that person's earlier sign-ins.
 - **Repeated attempts:** after 10 failed sign-ins for one account in 15 minutes, new sign-ins to that account are blocked until the 15 minutes end. Existing sign-ins keep working. Someone who knows your email could cause this temporary block. The app also limits attempts by network address and across the site. It holds network addresses only in temporary memory and doesn't save them.
 - **Stored for each tracked email:** the sender's account, all recipients (including Cc and Bcc), subject, tracked links, activity times, the type of mail app or service, reminder and alert settings, replies you mark or Sentlight detects, and the times you or a teammate viewed it. It doesn't record which teammate.
-- **Not stored by the app:** email text, attachments, locations or full browser details. IP addresses aren't saved either. Your hosting provider may keep its own access logs, which can include IP addresses and tracking URLs.
+- **For spotting forwards:** when a recipient's own mail app or browser loads the image or follows a link, the server saves the country (from Cloudflare) and a 12-character code made from their browser details and the email's ID. The code can't be turned back into browser details, and the same browser gets a different code on every email, so it can't follow anyone between emails. Neither is saved for opens through Gmail or privacy services.
+- **Not stored by the app:** email text, attachments, locations more precise than a country, or browser details. IP addresses aren't saved either. Your hosting provider may keep its own access logs, which can include IP addresses and tracking URLs.
 - **Kept after deletion:** link destinations stay in the database after an email's history or its sender's account is deleted, or the history expires. They're no longer connected to the email, but links already in inboxes need them to work.
 - **Encryption:** the app doesn't encrypt its database. Choose a host with encrypted disks, and limit who can access the disk and its backups.
 - **Extension sign-in:** the extension never saves your password. Chrome stores a sign-in token on your computer without extra encryption, and the extension doesn't give Gmail's page access to it. The token can use that person's tracking data, but can't manage the team or change passwords.

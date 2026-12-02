@@ -13,9 +13,11 @@ const LEGEND = [
   ['confirmed', 'Replied', 'You marked it, or Sentlight noticed a reply in Gmail'],
   ['none', 'No open detected', "This doesn't mean the email is unread"],
 ];
-const FILTER_ICONS = { all: 'mail', due: 'clock', waiting: 'hourglass', engaged: 'open', replied: 'reply' };
+const FILTER_ICONS = { all: 'mail', hot: 'flame', due: 'clock', waiting: 'hourglass', engaged: 'open', replied: 'reply' };
+const isHot = (m) => m.hot.length > 0 && !m.repliedAt;
 const FILTERS = [
   ['all', 'All', () => true],
+  ['hot', 'Hot leads', isHot],
   ['due', 'Follow up', (m) => m.isDue],
   ['waiting', 'No reply yet', (m) => !m.repliedAt],
   ['engaged', 'Opened or clicked', (m) => ['opened', 'clicked'].includes(m.status)],
@@ -29,6 +31,23 @@ const SEARCH_EGGS = {
   'hello world': 'Hello. Your message was received.',
   lost: 'Not lost. Just not opened yet.',
 };
+
+const countryName = (code) => {
+  try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(code) ?? code; } catch { return code; }
+};
+const quietFor = (days) => (days >= 14 ? `${Math.floor(days / 7)} weeks` : `${days} days`);
+/** Plain words for each hot-lead sign. They're patterns in likely activity, so they hint, never prove. */
+function hotText(sign) {
+  if (sign.type === 'repeat') return [`Opened ${sign.reads} separate times`, 'Several reads, hours or days apart, usually mean real interest'];
+  if (sign.type === 'forward') {
+    return ['May have been forwarded', sign.country
+      ? `Opened in ${countryName(sign.country)} for the first time. It could also be someone travelling`
+      : 'Opened on more devices than one person usually uses'];
+  }
+  return sign.first
+    ? [`First opened ${quietFor(sign.quietDays)} after sending`, 'Someone came back to it, which is a good time to follow up']
+    : [`Opened again after ${quietFor(sign.quietDays)}`, 'Someone came back to it, which is a good time to follow up'];
+}
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -345,7 +364,7 @@ function render() {
     el('span', { className: 'who' }, shortTo(m)), ' ',
     el('span', { className: `when${m.isDue ? ' due-now' : ''}` }, m.isDue ? 'Follow up' : shortDate.format(m.sentAt)), ' ',
     el('span', { className: 'subject' }, m.subject || '(no subject)'), ' ',
-    el('span', { className: 'status' }, STATUS[m.status]));
+    isHot(m) ? el('span', { className: 'status hot-tag' }, icon('flame'), 'Hot lead') : el('span', { className: 'status' }, STATUS[m.status]));
     button.dataset.id = m.id;
     return el('li', {}, button);
   }));
@@ -400,6 +419,7 @@ function renderDetail() {
     el('strong', {}, `${e.kind === 'open' ? 'Open' : 'Click'}: ${SIGNAL[e.signal].toLowerCase()}`),
     el('time', { dateTime: new Date(e.at).toISOString() }, dateTime.format(e.at)),
     el('p', {}, e.reason),
+    e.country ? el('p', {}, `From ${countryName(e.country)}`) : null,
     e.url ? el('p', {}, e.url) : null));
   timeline.push(el('li', {},
     mark('start'),
@@ -414,6 +434,13 @@ function renderDetail() {
   }
 
   const evidence = [
+    m.hot.length && !m.repliedAt ? el('div', { className: 'hot' },
+      el('p', { className: 'hot-title' }, icon('flame'), 'Hot lead'),
+      el('ul', {}, ...[...m.hot].reverse().map((sign) => {
+        const [title, text] = hotText(sign);
+        return el('li', {}, el('strong', {}, title),
+          el('time', { dateTime: new Date(sign.at).toISOString() }, dateTime.format(sign.at)), el('p', {}, text));
+      }))) : null,
     m.isDue ? el('div', { className: 'due' },
       el('span', {}, icon('clock'), `No reply marked after ${m.reminderDays} day${m.reminderDays === 1 ? '' : 's'}`),
       el('button', { type: 'button', onclick: () => change(m.id, 'PATCH', { reminderDismissed: true }) }, 'Dismiss reminder')) : null,

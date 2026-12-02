@@ -27,7 +27,9 @@ function add(hoursAgo, to, subject, links, activity) {
     action(m);
   }
 }
-const open = (client = 'gmail-proxy') => (m) => store.recordOpen(m.pixelToken, client, false);
+const open = (client = 'gmail-proxy', from = {}) => (m) => store.recordOpen(m.pixelToken, client, false, from);
+const MAC = { ua: 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/140.0 Safari/537.36', country: 'IN' };
+const ELSEWHERE = { ua: 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Edg/140.0', country: 'DE' };
 const click = (i = 0) => (m) => store.recordClick(m.links[i].token, 'direct');
 const ownView = (m) => box.selfView({ pixelToken: m.pixelToken });
 
@@ -48,6 +50,16 @@ add(5, 'jordan@atlas.example', 'Quick question about the venue', [], [
   [300, open()], [305, ownView], [5400, open()],
 ]);
 add(1, 'sam@fieldwork.example', 'Introduction', [], [[3, open('scanner')]]);
+// Hot leads: read three separate times, possibly forwarded, and opened again after weeks
+add(50, 'lena@kestrel.example', 'Pricing for the spring cohort', [], [
+  [1200, open()], [20000, open()], [150000, open()],
+]);
+add(20, 'arjun@meridian.example', 'Rollout plan and quote', ['https://example.com/quote'], [
+  [900, open('direct', MAC)], [3600, click()], [40000, open('direct', ELSEWHERE)],
+]);
+add(26 * 24, 'noor@tidewater.example', 'Following up on the pilot', [], [
+  [7200, open()], [25 * 86400, open()],
+]);
 // Example activity for the team screen
 const [, maya, theo] = store.users.list();
 clock = real - 12 * 24 * HOUR;

@@ -1,5 +1,5 @@
 {
-  "version": "0.11.0",
-  "notes": "Night mail: a deep ink-blue dark mode, airmail-striped email cards, and a stamp on every email in the colour of its status. Nothing about tracking has changed.",
+  "version": "0.12.0",
+  "notes": "Hot-lead alerts: know when someone opens your email 3 times, may have forwarded it, or comes back to it after 2 weeks. See Hot leads on the website.",
   "importantVersion": "0.9.1"
 }

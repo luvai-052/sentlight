@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { classify, hasTeamView, TEAM_RESULT } from './classify.js';
+import { hotSigns } from './hot.js';
 
 export const OWNER = 'owner';
 
@@ -18,7 +19,7 @@ const ACTIVE_DAYS = 7; // Someone is active if they sent a tracked email this re
 const VERSION_WINDOW = 7 * DAY; // Ignores sign-ins that haven't been used recently.
 const SEEN_EVERY = 3_600_000; // The extension checks in every minute, so only save that once an hour.
 const PAGE_SIZE = 300;
-const RESULTS_VERSION = 1; // Raise this whenever classify.js changes, so saved results are worked out again.
+const RESULTS_VERSION = 2; // Raise this whenever classify.js changes, so saved results are worked out again.
 const MAX_EVENTS = 500;
 const UNDO_WINDOW = 120_000;
 const ALERT_WINDOW = 4 * DAY; // Covers a long weekend. A longer window makes every check read more rows.
@@ -186,6 +187,11 @@ export function createStore(db, ownerLogin, now = Date.now) {
     // Each email's classified activity, as JSON. Cleared whenever that activity changes, then saved when next read.
     // Without it, every refresh would reread every open, click, link and view.
     if (!messageColumns.has('results')) db.exec('ALTER TABLE messages ADD COLUMN results TEXT');
+    // For spotting forwards. `device` is a short code that only means something within one email, never the
+    // reader's browser details. `country` is a two-letter code from Cloudflare. Both are empty when unknown.
+    if (!columns('events').has('device')) {
+      db.exec('ALTER TABLE events ADD COLUMN device TEXT; ALTER TABLE events ADD COLUMN country TEXT');
+    }
     // For the admin activity view. Kept apart from email data, so admins never need to read any.
     if (!columns('users').has('tracked_at')) {
       db.exec(`ALTER TABLE users ADD COLUMN tracked_at INTEGER;
@@ -247,7 +253,7 @@ export function createStore(db, ownerLogin, now = Date.now) {
     links: db.prepare('SELECT token, url FROM links WHERE message_id = ?'),
     events: db.prepare('SELECT * FROM events WHERE message_id = ? ORDER BY at, id'),
     countEvents: db.prepare('SELECT count(*) AS n FROM events WHERE message_id = ?'),
-    addEvent: db.prepare('INSERT INTO events (message_id, kind, link_token, at, client, own) VALUES (?, ?, ?, ?, ?, ?)'),
+    addEvent: db.prepare('INSERT INTO events (message_id, kind, link_token, at, client, own, device, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
     views: db.prepare('SELECT at, team FROM self_views WHERE message_id = ?'),
     lastView: db.prepare('SELECT max(at) AS at FROM self_views WHERE message_id = ? AND team = ?'),
     countTeamViews: db.prepare('SELECT count(*) AS n FROM self_views WHERE message_id = ? AND team = 1'),
@@ -286,6 +292,7 @@ export function createStore(db, ownerLogin, now = Date.now) {
     const events = raw.map((e) => ({
       id: e.id, kind: e.kind, at: e.at,
       url: e.link_token ? urls.get(e.link_token) ?? null : null,
+      device: e.device ?? null, country: e.country ?? null,
       ...classify(e, m, views, raw),
     })).map((e) => (['likely', 'possible'].includes(e.signal) && hasTeamView(e, views) ? { ...e, team: true } : e));
     // If the daily write limit has been reached, lists should still load.
@@ -295,7 +302,10 @@ export function createStore(db, ownerLogin, now = Date.now) {
 
   /** `team` stays private, so results don't show when a teammate viewed an email unless those views are ignored. */
   function describe(m, ignoreTeam, saved = eventsFor(m)) {
-    const events = saved.map(({ team, ...e }) => (team && ignoreTeam ? { ...e, ...TEAM_RESULT } : e));
+    const counted = saved.map(({ team, ...e }) => (team && ignoreTeam ? { ...e, ...TEAM_RESULT } : e));
+    const hot = m.sent_at ? hotSigns(counted, m.sent_at, recipientsOf(m).length) : [];
+    // The device code is only for spotting forwards, so it stays on the server.
+    const events = counted.map(({ device, ...e }) => e);
     const has = (kind, signal) => events.some((e) => e.kind === kind && e.signal === signal);
     let status = 'sent';
     if (m.replied_at) status = 'replied';
@@ -315,14 +325,23 @@ export function createStore(db, ownerLogin, now = Date.now) {
       dueAt, isDue: dueAt !== null && dueAt <= now(), status,
       opens: events.filter((e) => e.kind === 'open' && e.signal === 'likely').length,
       clicks: events.filter((e) => e.kind === 'click' && e.signal === 'likely').length,
+      hot,
       events,
     };
   }
 
-  function addEvent(m, kind, linkToken, client, own) {
+  /**
+   * `from` is the reader's user agent and country, used only to spot forwards. The user agent is never saved:
+   * only a short code mixed with the email's ID, so it can't be matched across emails. Gmail and privacy
+   * services load images for everyone the same way, so they say nothing about the reader.
+   */
+  function addEvent(m, kind, linkToken, client, own, from = {}) {
     if (q.countEvents.get(m.id).n >= MAX_EVENTS) return;
+    const direct = client === 'direct' && !own;
+    const device = direct && from.ua ? createHash('sha256').update(`${m.id}\n${from.ua}`).digest('base64url').slice(0, 12) : null;
+    const country = direct && /^[A-Z]{2}$/.test(from.country ?? '') && !['XX', 'T1'].includes(from.country) ? from.country : null;
     transaction(() => {
-      q.addEvent.run(m.id, kind, linkToken, now(), client, own ? 1 : 0);
+      q.addEvent.run(m.id, kind, linkToken, now(), client, own ? 1 : 0, device, country);
       q.touch.run(now(), m.id);
       q.bump.run(m.user_id);
     });
@@ -483,6 +502,14 @@ export function createStore(db, ownerLogin, now = Date.now) {
         for (const m of messages) {
           if (m.muted) continue;
           const item = { id: m.id, recipient: m.recipient, recipients: m.recipients, subject: m.subject };
+          const fresh = (at) => now() - at >= NOTIFY_DELAY && now() - at < ALERT_WINDOW;
+          // A hot-lead alert says more than a plain one about the same open, so it replaces it.
+          // Once they've replied, the lead has already turned into a conversation.
+          const hot = m.repliedAt ? [] : m.hot.filter((s) => !m.quiet.has(s.eventId) && fresh(s.at));
+          const hotEvents = new Set(hot.map((s) => s.eventId));
+          for (const { eventId, ...sign } of hot) {
+            out.push({ key: `${m.id}:hot:${sign.type}:${eventId}`, ...sign, type: 'hot', sign: sign.type, ...item });
+          }
           for (const kind of ['open', 'click']) {
             const likely = m.events.filter((e) => e.kind === kind && e.signal === 'likely' && !m.quiet.has(e.id) &&
               now() - e.at >= NOTIFY_DELAY);
@@ -491,7 +518,7 @@ export function createStore(db, ownerLogin, now = Date.now) {
               const repeat = i > 0;
               if (repeat && (kind === 'click' || m.everySince === null || e.at - last < REPEAT_GAP)) return;
               last = e.at;
-              if (now() - e.at >= ALERT_WINDOW || (repeat && e.at < m.everySince)) return;
+              if (now() - e.at >= ALERT_WINDOW || (repeat && e.at < m.everySince) || hotEvents.has(e.id)) return;
               out.push({ key: `${m.id}:${kind}${repeat ? `:${e.id}` : ''}`, type: kind, at: e.at, count: i + 1, ...item });
             });
           }
@@ -641,17 +668,17 @@ export function createStore(db, ownerLogin, now = Date.now) {
     /** Public: anyone with a tracked link can already follow it to this address. */
     linkUrl: (token) => q.link.get(token)?.url ?? null,
 
-    recordOpen(pixelToken, client, own) {
+    recordOpen(pixelToken, client, own, from) {
       const m = q.activePixel.get(pixelToken);
-      if (m) addEvent(m, 'open', null, client, own);
+      if (m) addEvent(m, 'open', null, client, own, from);
     },
 
     /** Returns the destination even if the history was deleted or the account is gone. */
-    recordClick(token, client) {
+    recordClick(token, client, from) {
       const link = q.link.get(token);
       if (!link) return null;
       const m = q.activeLink.get(token);
-      if (m) addEvent(m, 'click', token, client, false);
+      if (m) addEvent(m, 'click', token, client, false, from);
       return link.url;
     },
 

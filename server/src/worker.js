@@ -38,6 +38,8 @@ async function handle(app, request) {
     headers: Object.fromEntries(request.headers),
     // Set by Cloudflare, so visitors can't fake it. It's only used in memory to limit sign-in attempts.
     clientIp: request.headers.get('cf-connecting-ip') ?? '',
+    // Also set by Cloudflare. Only used to spot forwarded emails.
+    country: request.cf?.country ?? '',
     async* [Symbol.asyncIterator]() { if (request.body) yield* request.body; },
   };
   const headers = new Headers();

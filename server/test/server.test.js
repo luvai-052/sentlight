@@ -9,6 +9,7 @@ import { buildExtension, DEFAULT_BRAND, loadRelease, zip } from '../../scripts/b
 import { createApp } from '../src/app.js';
 import { clientType } from '../src/classify.js';
 import { isPublicHttps } from '../src/config.js';
+import { hotSigns } from '../src/hot.js';
 import { dashboardFiles, openDatabase } from '../src/node.js';
 import { parseOtherUrls } from '../src/origin.js';
 import { createPasswords } from '../src/passwords.js';
@@ -244,12 +245,72 @@ test('alerts for every open cover later opens only, and treat bursts as one', as
   clock += 36_000;
   const both = await alerts();
   assert.equal(both.length, 2, 'a burst is one alert');
-  assert.deepEqual([both[1].at, both[1].count], [at, 3]);
-  assert.notEqual(both[1].key, both[0].key);
+  // The third separate read is a hot lead, which replaces the plain alert for that open.
+  const hot = both.find((a) => a.type === 'hot');
+  assert.deepEqual([hot.at, hot.sign, hot.reads], [at, 'repeat', 3]);
 
   await call('PATCH', `/api/messages/${m.id}`, { everyOpen: false });
-  assert.deepEqual((await alerts()).map((a) => a.key), [`${m.id}:open`]);
+  assert.deepEqual((await alerts()).map((a) => a.key).sort(), [`${m.id}:hot:repeat:3`, `${m.id}:open`]);
   assert.equal((await call('PATCH', `/api/messages/${m.id}`, { everyOpen: 1 })).status, 400);
+});
+
+test('hot leads: repeat reads, possible forwards and emails opened again after weeks', () => {
+  const at = 1_000_000_000_000;
+  const open = (id, minutes, extra = {}) => ({ id, kind: 'open', signal: 'likely', at: at + minutes * 60_000, ...extra });
+  const types = (events, recipients) => hotSigns(events, at, recipients).map((s) => s.type);
+
+  // A burst is one read, and only the third separate read counts.
+  assert.deepEqual(types([open(1, 1), open(2, 2), open(3, 10)]), []);
+  assert.deepEqual(hotSigns([open(1, 1), open(2, 10), open(3, 20), open(4, 30)], at)
+    .map((s) => [s.type, s.eventId, s.reads]), [['repeat', 3, 3]]);
+  assert.deepEqual(types([open(1, 1), { ...open(2, 10), signal: 'automated' }, open(3, 20)]), [], 'only likely reads count');
+  const reads = (n) => Array.from({ length: n }, (_, i) => open(i + 1, i * 10));
+  assert.deepEqual([types(reads(4), 3), types(reads(5), 3)], [[], ['repeat']], 'a group of 3 needs 5 reads');
+
+  // A new country, or a third device for one person, may be a forward. Gmail opens have neither, so they never are.
+  const a = { device: 'laptop', country: 'IN' };
+  assert.deepEqual(types([open(1, 1, a), open(2, 2, { device: 'phone', country: 'IN' })]), []);
+  assert.deepEqual(hotSigns([open(1, 1, a), open(2, 2, { device: 'other', country: 'DE' })], at)
+    .map((s) => [s.type, s.country]), [['forward', 'DE']]);
+  assert.deepEqual(types([open(1, 1, a), open(2, 2, { device: 'b' }), open(3, 3, { device: 'c' })]), ['forward']);
+  assert.deepEqual(types([open(1, 1), open(2, 2), open(3, 3)].map((e) => ({ ...e, at: at + e.id }))), []);
+  // A group email expects one place and up to two devices for each person.
+  assert.deepEqual(types([open(1, 1, a), open(2, 2, { device: 'b', country: 'DE' })], 2), []);
+  assert.deepEqual(types([open(1, 1, a), open(2, 2, { device: 'b', country: 'DE' }), open(3, 3, { device: 'c', country: 'US' })], 2), ['forward']);
+
+  // Two weeks or more of silence, measured from sending or the last likely activity.
+  const day = 24 * 60;
+  assert.deepEqual(hotSigns([open(1, 15 * day)], at).map((s) => [s.type, s.quietDays, s.first]), [['revived', 15, true]]);
+  assert.deepEqual(hotSigns([open(1, 1), open(2, 13 * day), open(3, 30 * day)], at).filter((s) => s.type === 'revived')
+    .map((s) => [s.eventId, s.quietDays, s.first]), [[3, 17, false]]);
+});
+
+test('forwards are spotted from the reader, without saving browser details', async () => {
+  const m = await send();
+  const firefox = 'Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0';
+  clock += 60_000;
+  store.recordOpen(m.pixelToken, 'direct', false, { ua: CHROME, country: 'IN' });
+  clock += 60_000;
+  store.recordOpen(m.pixelToken, 'gmail-proxy', false, { ua: GMAIL, country: 'US' }); // Gmail's place says nothing
+  clock += 60_000;
+  store.recordOpen(m.pixelToken, 'direct', false, { ua: firefox, country: 'XX' }); // Unknown country
+  assert.deepEqual((await details(m.id)).hot, []);
+  clock += 60_000;
+  store.recordOpen(m.pixelToken, 'direct', false, { ua: firefox, country: 'DE' });
+  clock += 36_000;
+  const d = await details(m.id);
+  assert.deepEqual(d.hot.map((s) => [s.type, s.country]), [['forward', 'DE']]);
+  assert.deepEqual(d.events.map((e) => e.country), ['IN', null, null, 'DE']);
+  assert.ok(d.events.every((e) => !('device' in e)), 'device codes stay on the server');
+  const { alerts } = await (await call('GET', '/api/alerts')).json();
+  assert.deepEqual(alerts.map((a) => a.sign).filter(Boolean), ['forward']);
+  await call('PATCH', `/api/messages/${m.id}`, { replied: true });
+  const after = (await (await call('GET', '/api/alerts')).json()).alerts;
+  assert.ok(after.every((a) => a.type !== 'hot'), 'a reply ends hot-lead alerts');
+
+  // Only a short per-email code is saved, never the user agent itself.
+  const saved = JSON.stringify(store.mailbox('owner').get(m.id)) + JSON.stringify(await details(m.id));
+  assert.ok(!saved.includes('Firefox') && !saved.includes('Chrome'));
 });
 
 test('the default for new emails is chosen when sending, and clicks only alert once', async () => {

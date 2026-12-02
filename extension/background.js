@@ -4,6 +4,7 @@ const DEFAULTS = {
   trackVisibleUrls: false,
   addNotice: true,
   notifications: true,
+  hotAlerts: true,
   everyOpen: false,
   reminderDays: 3,
 };
@@ -152,9 +153,28 @@ const notify = (key, options) => chrome.notifications.create(key, {
   type: 'basic', iconUrl: chrome.runtime.getURL('icons/128.png'), ...options,
 });
 
+const countryName = (code) => {
+  try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(code) ?? code; } catch { return code; }
+};
+const weeks = (days) => (days >= 14 ? `${Math.floor(days / 7)} weeks` : `${days} days`);
+
+/** Hot leads say why they matter. Each is a pattern in likely activity, so it's a hint, never proof. */
+function hotTitle(alert) {
+  if (alert.sign === 'repeat') return `Hot lead: opened ${alert.reads} separate times`;
+  if (alert.sign === 'forward') return 'Hot lead: may have been forwarded';
+  return alert.first ? `Hot lead: first opened ${weeks(alert.quietDays)} after sending` : `Hot lead: opened again after ${weeks(alert.quietDays)}`;
+}
+const hotDetail = (alert) => (alert.sign === 'forward'
+  ? (alert.country ? `Opened in ${countryName(alert.country)} for the first time` : 'Opened on more devices than usual')
+  : '');
+
 function describeAlert(alert) {
   // Never name one person for a group email, because it isn't known who opened it.
   const to = alert.recipients?.length > 1 ? `Group email to ${alert.recipients.length} people` : `To ${alert.recipient}`;
+  if (alert.type === 'hot') {
+    const details = [hotDetail(alert), alert.at ? alertTime.format(alert.at) : ''].filter(Boolean).join(', ');
+    return { title: hotTitle(alert), message: `${alert.subject || '(no subject)'}\n${to}`, contextMessage: details, priority: 2 };
+  }
   const again = alert.type === 'open' && alert.count > 1;
   const details = [
     again ? `${alert.count} likely opens` : '',
@@ -175,11 +195,11 @@ const checkAlerts = () => exclusive(async () => {
   if (unchanged) return;
   const { seen, settings, account } = await load(['seen', 'settings', 'account']);
   if (account !== conn.account || !await isCurrent(conn)) return; // The account changed, or someone signed out.
-  const enabled = { ...DEFAULTS, ...settings }.notifications;
+  const { notifications: enabled, hotAlerts } = { ...DEFAULTS, ...settings };
   // An account's first check only records what already happened, to avoid a flood of old alerts.
   if (seen?.account === account && enabled) {
     const known = new Set(seen.keys);
-    const fresh = alerts.filter((a) => !known.has(a.key));
+    const fresh = alerts.filter((a) => !known.has(a.key) && (hotAlerts || a.type !== 'hot'));
     // With many at once, such as when Chrome starts, sum up the rest so none are missed.
     const shown = fresh.length > 5 ? fresh.slice(0, 4) : fresh;
     for (const alert of shown) await notify(alert.key, describeAlert(alert));

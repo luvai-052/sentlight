@@ -875,7 +875,7 @@ test('routine checks stop early, notice changes, and never match another account
   }
 });
 
-test('old activity on a newly opened email does not alert again', async () => {
+test('old activity does not alert again, but an email opened after weeks is a hot lead', async () => {
   const ana = await addUser('Ana');
   const m = await send(ana.key);
   await call(ana.key, 'PATCH', `/api/messages/${m.id}`, { reminderDays: 0 });
@@ -884,7 +884,8 @@ test('old activity on a newly opened email does not alert again', async () => {
   clock += 20 * 86_400_000;
   await visit(m.pixelUrl);
   clock += 60_000;
-  assert.deepEqual((await call(ana.key, 'GET', '/api/alerts')).body.alerts, []);
+  const { alerts } = (await call(ana.key, 'GET', '/api/alerts')).body;
+  assert.deepEqual(alerts.map((a) => [a.type, a.sign, a.quietDays, a.first]), [['hot', 'revived', 20, false]]);
 });
 
 test('near the daily limit, lists pause but links, opens and sending keep working', async () => {

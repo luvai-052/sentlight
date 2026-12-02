@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 // Filled in for your team, so people only need their email and password.
 const DEFAULT_SERVER = 'https://track.example.com'; // Set by npm run build
-const CHECKS = ['trackByDefault', 'trackLinks', 'trackVisibleUrls', 'addNotice', 'notifications', 'everyOpen'];
+const CHECKS = ['trackByDefault', 'trackLinks', 'trackVisibleUrls', 'addNotice', 'notifications', 'hotAlerts', 'everyOpen'];
 let saved = {};
 // The saved sign-in no longer works. It's kept until someone signs in again or signs out, so Gmail keeps asking
 // before it sends an email without tracking.

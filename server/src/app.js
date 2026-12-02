@@ -10,6 +10,8 @@ class HttpError extends Error {
 }
 const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
 const bad = (message) => new HttpError(400, message);
+// Only the Cloudflare Worker sets `country`. Elsewhere a visitor could fake the header, so it's left out.
+const readerOf = (req) => ({ ua: req.headers['user-agent'] ?? '', country: req.country ?? '' });
 
 async function readJson(req) {
   if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send JSON');
@@ -477,7 +479,7 @@ export function createApp({
           const client = clientType(req.headers['user-agent']);
           // Recipients using Gmail go through its proxy. A direct load from Gmail is the compose window.
           const own = client === 'direct' && /^https:\/\/mail\.google\.com(\/|$)/.test(req.headers.referer || '');
-          store.recordOpen(open[1], client, own);
+          store.recordOpen(open[1], client, own, readerOf(req));
         }
         res.writeHead(200, {
           'Content-Type': 'image/gif', 'Content-Length': PIXEL.length,
@@ -490,7 +492,7 @@ export function createApp({
       const click = /^\/c\/([A-Za-z0-9_-]{22})$/.exec(path);
       if (click && reading) {
         const url = req.method === 'GET'
-          ? store.recordClick(click[1], clientType(req.headers['user-agent']))
+          ? store.recordClick(click[1], clientType(req.headers['user-agent']), readerOf(req))
           : store.linkUrl(click[1]);
         if (!url) throw new HttpError(404, 'This link was not found');
         res.writeHead(302, { Location: url, 'Cache-Control': 'no-store' });

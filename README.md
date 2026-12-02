@@ -10,6 +10,7 @@ Built by **Luvai** · `sent://luvai`
 
 - **Opens, clicks and replies, live in Gmail.** Check marks in your Sent folder, and a switch beside Send to turn tracking off for any email.
 - **Honest numbers.** Apple Mail and Gmail load images on their own servers, so most trackers count opens that never happened. Sentlight grades every signal as *likely*, *possible* or *automated*, and shows you the evidence.
+- **Hot-lead alerts** when someone reads your email again and again, may have forwarded it, or comes back to it after weeks.
 - **Follow-up reminders** when someone goes quiet.
 - **Chrome notifications** the moment someone opens your email.
 - **A dashboard for your whole team.** Everyone has a private account. Admins add people and see who's active, but never see anyone else's emails.

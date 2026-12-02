@@ -1,6 +1,6 @@
 {
   "name": "sentlight",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "Your own email tracker for Gmail. Honest open, click and reply tracking on your own Cloudflare account. Built by Luvai.",
   "author": "Luvai (sent://luvai)",
