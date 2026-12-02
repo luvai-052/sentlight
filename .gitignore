@@ -1,0 +1,17 @@
+# Your own settings and builds. npm run setup and npm run build make these.
+sentlight.config.json
+server/wrangler.jsonc
+dist/
+test-gmail/.build/
+
+# Local data and tools
+data/
+node_modules/
+.env
+.dev.vars*
+.wrangler/
+.DS_Store
+
+# Only for the original deployment
+extension-*-backup/
+test-chrome/

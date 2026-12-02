@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Sentlight settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <p class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m3 8 9 6 4-2.7"/><circle class="dot" cx="19.5" cy="5.5" r="3"/></svg>
+      Sentlight
+    </p>
+    <h1 id="title">Gmail tracking settings</h1>
+    <form id="form" class="glass">
+      <h2 id="account-title">Your account</h2>
+      <div id="signed-in" class="group row" hidden>
+        <span><span id="account"></span><small id="server"></small></span>
+        <button id="sign-out" class="quiet" type="button">Sign out</button>
+      </div>
+      <div id="access" class="group row" hidden>
+        <span>Chrome isn't letting Sentlight connect
+          <small>Tracking and notifications won't work until you allow access</small></span>
+        <button id="allow-access" type="button">Allow access</button>
+      </div>
+      <div id="sign-in" class="group">
+        <p class="help intro">Use your <b>Sentlight</b> email and password, the same ones you use on the Sentlight website.
+          <b>Don't enter your Gmail password.</b></p>
+        <label class="field">Sentlight email
+          <input id="email" type="email" autocomplete="username" maxlength="254" required aria-describedby="email-help">
+          <small id="email-help">The email address your admin used to add you</small>
+        </label>
+        <label class="field">Sentlight password
+          <input id="password" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="password-help">
+          <small id="password-help">The password you chose on the website. It isn't saved here</small>
+        </label>
+        <p class="help">Still have a temporary password? <a id="website" target="_blank" rel="noopener noreferrer">Sign in to the website</a>
+          and choose your own password first. Don't have an account? Ask your Sentlight admin.</p>
+        <details id="advanced">
+          <summary>Advanced</summary>
+          <label class="field">Server address
+            <input id="serverUrl" type="url" required aria-describedby="server-help">
+            <small id="server-help">This is already filled in. Only change it if your admin asks you to</small>
+          </label>
+        </details>
+      </div>
+
+      <div id="settings">
+      <h2>Tracking</h2>
+      <div class="group">
+        <label class="row"><span>Track new emails by default</span><input id="trackByDefault" type="checkbox"></label>
+        <label class="row"><span>Track link clicks</span><input id="trackLinks" type="checkbox"></label>
+        <label class="row"><span>Also track links shown as web addresses
+          <small>Mail apps may flag these as suspicious, because the visible address won't match the tracking link</small></span>
+          <input id="trackVisibleUrls" type="checkbox"></label>
+        <label class="row"><span>Add a tracking notice to each tracked email
+          <small>A notice may not be enough where prior consent is required</small></span>
+          <input id="addNotice" type="checkbox"></label>
+      </div>
+
+      <h2>Results</h2>
+      <div class="group">
+        <label class="row"><span>Ignore teammates' opens and clicks
+          <small id="team-help">When this is off, they count in your results. This only changes your results, including for earlier emails. It works when teammates use Gmail in Chrome with Sentlight, but not on phones</small></span>
+          <input id="ignoreTeam" type="checkbox" disabled></label>
+      </div>
+
+      <h2>Alerts</h2>
+      <div class="group">
+        <label class="row"><span>Show Chrome notifications
+          <small>For likely opens, link clicks and follow-up reminders. Alerts usually arrive within 2 minutes while Chrome is running</small></span>
+          <input id="notifications" type="checkbox"></label>
+        <label class="row"><span>Alert me every time new emails are opened
+          <small>When this is off, you're only alerted the first time. You can change this for each email on the website</small></span>
+          <input id="everyOpen" type="checkbox"></label>
+        <div class="row"><span>Check that notifications work
+          <small id="test-result" role="status">Your computer may block Chrome notifications</small></span>
+          <button id="test-alert" class="quiet" type="button">Send a test</button></div>
+        <label class="row"><span>Days before a follow-up reminder
+          <small>Enter 0 to turn reminders off</small></span>
+          <input id="reminderDays" type="number" min="0" max="90" required></label>
+      </div>
+      </div>
+
+      <div class="save">
+        <p id="result" role="status"></p>
+        <button id="save" type="submit">Sign in and save</button>
+      </div>
+    </form>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Sentlight</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">
+  <link rel="icon" type="image/png" sizes="128x128" href="/icon-128.png">
+  <link rel="apple-touch-icon" href="/icon-128.png">
+  <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <!-- Icons from Lucide (lucide.dev), ISC license -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M14 5H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m3 8 9 6 4-2.7"/><circle class="dot" cx="19.5" cy="5.5" r="3"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="M20 18v-2a4 4 0 0 0-4-4H4"/><path d="m9 17-5-5 5-5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+    <symbol id="i-postmark" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="60" cy="60" r="40" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 52h18M8 60h18M8 68h18M94 52h18M94 60h18M94 68h18" stroke="currentColor" stroke-width="2"/><text x="60" y="58" text-anchor="middle" fill="currentColor" font-family="Bricolage Grotesque, sans-serif" font-weight="700" font-size="16">REPLIED</text><text x="60" y="74" text-anchor="middle" fill="currentColor" font-family="Geist Mono, monospace" font-size="9" letter-spacing="1">SENTLIGHT</text></symbol>
+  </svg>
+
+
+  <main id="login" class="login" hidden>
+    <div class="login-form">
+      <p class="brand"><svg class="icon logo"><use href="#i-logo"/></svg>Sentlight</p>
+      <h1>See what happened after Send</h1>
+      <p class="lead">Every open and click comes with the evidence behind it</p>
+      <form id="login-form" class="glass">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" maxlength="254" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="login-help login-error">
+        <p id="login-error" class="error" role="alert"></p>
+        <button class="primary" type="submit">Sign in</button>
+        <p id="login-help" class="hint">No account or forgot your password? Ask your Sentlight admin</p>
+      </form>
+    </div>
+    <div class="scene">
+      <div class="letter" aria-hidden="true">
+        <p class="letter-title">Workshop proposal</p>
+        <p><span class="mark start"></span>Sent<span>9:41</span></p>
+        <p><span class="mark possible"></span>Possible open<span>9:58</span></p>
+        <p><span class="mark likely"></span>Likely open<span>10:49</span></p>
+        <p><span class="mark likely"></span>Link clicked<span>10:50</span></p>
+      </div>
+      <div class="envelope" aria-hidden="true">
+        <svg viewBox="0 0 520 320" preserveAspectRatio="none">
+          <path class="flap" d="M0 0 222 168q38 28 76 0L520 0v320H0z"/>
+          <path class="seam" d="m0 0 222 168q38 28 76 0L520 0M0 320l206-164M520 320 314 156"/>
+        </svg>
+      </div>
+      <!-- Only a joke. Nothing about it is tracked or sent. -->
+      <button id="stamp" class="stamp" type="button" aria-label="Built by Luvai">
+        <span class="stamp-paper">
+          <svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>
+          <span class="stamp-proto">sent://</span>
+          <strong>luvai</strong>
+        </span>
+        <svg class="postmark" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="56"/><circle cx="60" cy="60" r="38"/>
+          <text x="60" y="58">OPENED</text><text class="small" x="60" y="72">just now</text>
+        </svg>
+      </button>
+      <p id="stamp-note" class="stamp-note" role="status"></p>
+    </div>
+  </main>
+
+  <div id="dashboard" class="shell" hidden>
+    <header class="sidebar glass">
+      <h1 class="brand"><svg class="icon logo" aria-hidden="true"><use href="#i-logo"/></svg>Sentlight</h1>
+      <div id="filters" class="filters" role="group" aria-label="Filter emails"></div>
+      <div class="account">
+        <span id="account-name"></span>
+        <button id="install-open" class="nav" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span id="install-label">Get the extension</span></button>
+        <button id="never-open" class="nav" type="button"><svg class="icon" aria-hidden="true"><use href="#i-ban"/></svg><span>Never track</span></button>
+        <button id="tour-open" class="nav" type="button"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>How it works</span></button>
+        <button id="team-open" class="nav" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>Team</span></button>
+        <button id="password-open" class="nav" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span>Change password</span></button>
+        <button id="logout" class="nav" type="button"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg><span>Sign out</span></button>
+      </div>
+      <button id="receipt" class="receipt" type="button" aria-label="Built by Luvai">
+        <span class="receipt-text" aria-hidden="true"><span><span class="proto">sent://</span>luvai<span class="caret"></span></span><span class="receipt-seen">200 OK · read by you</span></span>
+        <svg class="checks" viewBox="0 0 22 14" aria-hidden="true"><path d="M1.5 7.5 5.5 11.5 14 2.5"/><path d="M10 10.5 11 11.5 19.5 2.5"/></svg>
+      </button>
+    </header>
+    <main class="main">
+      <p id="notice" class="notice" role="status" hidden></p>
+      <div class="layout">
+        <section class="list sheet" aria-label="Tracked emails">
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <label class="sr-only" for="search">Search by person or subject</label>
+            <input id="search" type="search" placeholder="Search">
+          </div>
+          <ul id="messages"></ul>
+          <p id="empty" class="empty" hidden></p>
+          <div id="older-area" class="older" hidden>
+            <p id="older-note"></p>
+            <button id="older" type="button">Load older emails</button>
+          </div>
+        </section>
+        <section id="detail" class="detail" aria-label="Email details" tabindex="-1"></section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="team" class="glass" aria-labelledby="team-title">
+    <div class="dialog-head">
+      <h2 id="team-title">Team</h2>
+      <button id="team-close" type="button">Close</button>
+    </div>
+    <p class="hint">Active means they sent a tracked email in the last 7 days. You can't see anyone's emails, recipients or results.</p>
+    <p id="team-summary" class="team-summary" role="status"></p>
+    <ul id="team-list" class="team-list"></ul>
+    <h3 class="team-add">Add a person</h3>
+    <form id="team-form" class="team-form" autocomplete="off">
+      <label>Name <input id="team-name" maxlength="80" autocomplete="off" required></label>
+      <label>Email <input id="team-email" type="email" maxlength="254" autocomplete="off" required></label>
+      <label>Temporary password
+        <span class="with-button">
+          <input id="team-password" class="code" minlength="12" maxlength="128" autocomplete="off" spellcheck="false" required>
+          <button id="team-generate" type="button">Generate</button>
+        </span>
+      </label>
+      <label>Role
+        <select id="team-role">
+          <option value="member">Member</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+      <button class="primary" type="submit">Add person</button>
+    </form>
+    <p id="team-error" class="error" role="alert"></p>
+  </dialog>
+
+  <!-- The text for each step is in app.js -->
+  <dialog id="tour" class="glass" aria-labelledby="tour-title" aria-describedby="tour-text">
+    <div class="tour-art" aria-hidden="true">
+      <div class="tour-scene">
+        <div class="tour-card tour-extension">
+          <svg class="icon logo"><use href="#i-logo"/></svg>
+          <p><strong>Sentlight for Gmail</strong><span>Chrome extension</span></p>
+          <span class="tour-switch"></span>
+        </div>
+      </div>
+      <div class="tour-scene" hidden>
+        <div class="tour-card tour-compose">
+          <p>Workshop proposal</p>
+          <i></i><i></i>
+          <div><span class="tour-send">Send</span><span class="tour-tracking"><span class="tour-switch"></span>Tracking on</span></div>
+        </div>
+      </div>
+      <div class="tour-scene" hidden>
+        <ul class="tour-card tour-results">
+          <li><svg class="checks" viewBox="0 0 22 14"><path d="M1.5 7.5 5.5 11.5 14 2.5"/><path d="M10 10.5 11 11.5 19.5 2.5"/></svg>No open detected</li>
+          <li><svg class="checks maybe" viewBox="0 0 22 14"><path d="M1.5 7.5 5.5 11.5 14 2.5"/><path d="M10 10.5 11 11.5 19.5 2.5"/></svg>Possibly opened</li>
+          <li><svg class="checks read" viewBox="0 0 22 14"><path d="M1.5 7.5 5.5 11.5 14 2.5"/><path d="M10 10.5 11 11.5 19.5 2.5"/></svg>Likely opened, or link clicked</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tour-copy" aria-live="polite">
+      <p id="tour-count" class="tour-count"></p>
+      <h2 id="tour-title"></h2>
+      <p id="tour-text"></p>
+    </div>
+    <div class="tour-actions">
+      <button id="tour-skip" type="button">Skip</button>
+      <button id="tour-back" type="button">Back</button>
+      <button id="tour-next" class="primary" type="button" autofocus>Next</button>
+    </div>
+  </dialog>
+
+  <dialog id="install" class="glass" aria-labelledby="install-title">
+    <div class="dialog-head">
+      <h2 id="install-title">Add Sentlight to Gmail</h2>
+      <button id="install-close" type="button">Close</button>
+    </div>
+    <p id="install-status" class="hint" role="status"></p>
+    <p id="install-notes" class="release-notes" hidden></p>
+    <ol id="update-steps" class="steps" hidden>
+      <li><div><strong>Download and unzip the new version</strong>
+        <p>You'll get a folder called <b>Sentlight Extension</b>.</p>
+        <a class="button primary" href="/sentlight-extension.zip" download>Download update</a></div></li>
+      <li><div><strong>Replace the files in your existing folder</strong>
+        <p>Copy everything from the new folder into the <b>Sentlight Extension</b> folder you already use, and replace the old files. Keep that folder in the same place.</p></div></li>
+      <li><div><strong>Reload Sentlight in Chrome</strong>
+        <p>Paste this address into Chrome's address bar, then choose the reload icon for <b>Sentlight</b>. Check that it shows the new version.</p>
+        <div class="with-button"><input class="code" value="chrome://extensions" readonly aria-label="Chrome extensions page address">
+          <button class="copy-address" type="button">Copy</button></div></div></li>
+      <li><div><strong>Refresh Gmail</strong>
+        <p>You stay signed in. If you use other Chrome profiles, reload Sentlight and refresh Gmail in those too.</p></div></li>
+    </ol>
+    <ol id="install-steps" class="steps">
+      <li><div><strong>Download the extension</strong>
+        <p>Unzip the download to get a folder called <b>Sentlight Extension</b>.</p>
+        <a class="button primary" href="/sentlight-extension.zip" download>Download extension</a></div></li>
+      <li><div><strong>Put the folder somewhere permanent</strong>
+        <p>Move it to Documents and keep it there. Chrome runs Sentlight from this folder.</p></div></li>
+      <li><div><strong>Open Chrome's extensions page</strong>
+        <p>Copy this address, then paste it into Chrome's address bar. Websites can't open this page for you.</p>
+        <div class="with-button"><input class="code" value="chrome://extensions" readonly aria-label="Chrome extensions page address">
+          <button class="copy-address" type="button">Copy</button></div></div></li>
+      <li><div><strong>Add the folder to Chrome</strong>
+        <p>Turn on <b>Developer mode</b> in the top right. Choose <b>Load unpacked</b>, then select the <b>Sentlight Extension</b> folder.</p></div></li>
+      <li><div><strong>Sign in and refresh Gmail</strong>
+        <p>Sentlight's sign-in page will open. Use the same email and password as this website, <b>not your Gmail password</b>. If Chrome asks, allow access, then refresh Gmail.</p></div></li>
+    </ol>
+    <p><button id="install-switch" class="link" type="button"></button></p>
+    <p class="hint">Sentlight works in Gmail on desktop Chrome. If your company blocks Developer mode, ask your admin for help.</p>
+    <p class="hint">Sentlight admins can see roughly when you last sent a tracked email and when your extension last connected, and which version you use. They can't see your emails, recipients or results.</p>
+  </dialog>
+
+  <dialog id="never" class="glass" aria-labelledby="never-title">
+    <div class="dialog-head">
+      <h2 id="never-title">Never track</h2>
+      <button id="never-close" type="button">Close</button>
+    </div>
+    <p class="hint">If anyone on these lists is on an email, the whole email is sent without tracking. This only applies to new emails. To stop tracking one you've already sent, delete its tracking history.</p>
+    <form id="never-form" class="never-form" autocomplete="off">
+      <label>Email or domain <input id="never-entry" maxlength="254" placeholder="sam@example.com or @example.com" spellcheck="false" autocapitalize="none" required></label>
+      <label id="never-list-label">List
+        <select id="never-list">
+          <option value="own">Only me</option>
+          <option value="team">Whole team</option>
+        </select>
+      </label>
+      <button class="primary" type="submit">Add</button>
+    </form>
+    <p class="hint">A domain also covers its subdomains, such as mail.example.com.</p>
+    <p id="never-error" class="error" role="alert"></p>
+    <h3>My list</h3>
+    <p class="hint">Only you can see this list</p>
+    <ul id="never-own" class="never-list"></ul>
+    <h3>Team list</h3>
+    <p id="never-team-hint" class="hint"></p>
+    <ul id="never-team" class="never-list"></ul>
+  </dialog>
+
+  <dialog id="reset" class="glass" aria-labelledby="reset-title">
+    <h2 id="reset-title"></h2>
+    <p class="hint">They'll be signed out everywhere, then choose their own password when they next sign in.</p>
+    <form id="reset-form" class="stack" autocomplete="off">
+      <label>Email <input id="reset-email" type="email" maxlength="254" autocomplete="off" required></label>
+      <label>Temporary password
+        <span class="with-button">
+          <input id="reset-password" class="code" minlength="12" maxlength="128" autocomplete="off" spellcheck="false" required>
+          <button id="reset-generate" type="button">Generate</button>
+        </span>
+      </label>
+      <p id="reset-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="reset-cancel" type="button">Cancel</button>
+        <button class="primary" type="submit">Reset password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="details" class="glass" aria-labelledby="details-title">
+    <h2 id="details-title"></h2>
+    <p class="hint">Share these details privately. The temporary password works for 3 days and won't be shown again.</p>
+    <dl>
+      <dt>Website</dt><dd id="details-site"></dd>
+      <dt>Email</dt><dd id="details-email"></dd>
+      <dt>Temporary password</dt><dd id="details-password" class="code"></dd>
+    </dl>
+    <p id="details-status" class="hint" role="status"></p>
+    <div class="dialog-actions">
+      <button id="details-copy" type="button">Copy details</button>
+      <button id="details-done" class="primary" type="button">I've saved these details</button>
+    </div>
+  </dialog>
+
+  <dialog id="change" class="glass" aria-labelledby="change-title">
+    <h2 id="change-title"></h2>
+    <p id="change-hint" class="hint"></p>
+    <form id="change-form" class="stack">
+      <input id="change-email" class="sr-only" type="email" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+      <label><span id="change-current-label"></span>
+        <input id="change-current" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <label>New password
+        <input id="change-new" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="change-rules"></label>
+      <p id="change-rules" class="hint">Use at least 12 characters. A few unrelated words work well.</p>
+      <label>New password again
+        <input id="change-again" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+      <p id="change-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="change-cancel" type="button"></button>
+        <button class="primary" type="submit">Save password</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- Easter eggs say things here. None of them track or send anything. -->
+  <p id="egg" class="egg" role="status"></p>
+</body>
+</html>

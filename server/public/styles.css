@@ -1,0 +1,683 @@
+/* Sentlight, Postmark edition. Everything comes from the post: paper, airmail stripes, stamps and postmarks.
+   Three inks from old postage stamps, each with one meaning: airmail blue for opens, post red for replies
+   and the button you press, stamp gold for anything waiting on you. Every mark also has its own shape. */
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --paper: #eeefe9;
+  --fold-1: var(--paper);
+  --fold-3: #e5e7e0;
+  --fold-4: #dcdfd6;
+  --crease: rgb(35 37 29 / 14%);
+  --glass: #fdfdf8;
+  --glass-dialog: #fdfdf8;
+  --glass-solid: #fdfdf8;
+  --edge: rgb(255 255 255 / 70%);
+  --sheet: #fdfdf8;
+  --field: #ffffff;
+  --raised: rgb(35 37 29 / 6%);
+  --text: #23251d;
+  --secondary: #4b4d45;
+  --muted: #5c5e55;
+  --line: rgb(35 37 29 / 13%);
+  --line-strong: rgb(35 37 29 / 24%);
+  --accent: #c8402a;
+  --on-accent: #ffffff;
+  --accent-edge: #94301f;
+  --accent-hover: #b93a26;
+  --open: #2f6fd8;
+  --reply: #b8321f;
+  --link: #2459b8;
+  --focus: #2f6fd8;
+  --warning: #855700;
+  --danger: #b8321f;
+  --gold: #855700;
+  --air-red: #c8402a;
+  --air-blue: #2f6fd8;
+  --stamp-paper: #fdfdf8;
+  --ink-red: #bf4330;
+  --ink-blue: #3a62b5;
+  --ink-gold: #9c701a;
+  --hatch: rgb(35 37 29 / 3.5%);
+  --stripe: repeating-linear-gradient(135deg, var(--air-red) 0 10px, transparent 10px 20px, var(--air-blue) 20px 30px, transparent 30px 40px);
+  --shadow: 0 1px 2px rgb(35 37 29 / 6%), 0 14px 32px -18px rgb(35 37 29 / 22%);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui: "Geist", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
+  --display: "Bricolage Grotesque", var(--ui);
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light dark;
+  font: 400 14px/20px var(--ui);
+}
+@media (prefers-color-scheme: dark) {
+  /* Night mail: deep ink-blue paper, cream text like a postcard's card stock, and the same three
+     stamp inks, lifted so they glow evenly on the dark (all at roughly the same strength). */
+  :root {
+    --paper: #0c0f16;
+    --fold-3: #131824;
+    --fold-4: #1a2130;
+    --crease: rgb(170 190 230 / 9%);
+    --glass: #131824;
+    --glass-dialog: #161c29;
+    --glass-solid: #131824;
+    --edge: rgb(170 190 230 / 5%);
+    --sheet: #131824;
+    --field: #1a2130;
+    --raised: rgb(170 190 230 / 6%);
+    --text: #f3eee3;
+    --secondary: #d3cdc0;
+    --muted: #aaa496;
+    --line: rgb(170 190 230 / 10%);
+    --line-strong: rgb(170 190 230 / 20%);
+    --accent: #bf4330;
+    --on-accent: #ffffff;
+    --accent-edge: #6e2216;
+    --accent-hover: #ad3b29;
+    --open: #8fb0ea;
+    --reply: #ef8a72;
+    --link: #8fb0ea;
+    --focus: #e3b860;
+    --warning: #e3b860;
+    --danger: #ef8a72;
+    --gold: #e3b860;
+    --air-red: #d0563f;
+    --air-blue: #5a85d6;
+    --stamp-paper: #f3eee3;
+    --hatch: rgb(143 176 234 / 3.5%);
+    --shadow: 0 16px 40px -12px rgb(0 0 0 / 70%);
+    --selection: rgb(208 86 63 / 35%);
+    --backdrop: rgb(4 6 10 / 65%);
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; background: var(--paper); color: var(--text); }
+/* The faint cross-hatch printed inside security envelopes */
+body { background: repeating-linear-gradient(45deg, var(--hatch) 0 1px, transparent 1px 8px), var(--paper); background-attachment: fixed; }
+::selection { background: var(--selection, rgb(200 64 42 / 22%)); }
+html { scrollbar-color: var(--line-strong) transparent; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; font-weight: 500; }
+p { font-weight: 400; }
+ul, ol { list-style: none; }
+strong { font-weight: 500; }
+.sprite { position: absolute; width: 0; height: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Backdrop */
+.folds { display: none; }
+.fold-1 { fill: var(--fold-1); }
+.fold-2 { fill: var(--fold-2); }
+.fold-3 { fill: var(--fold-3); }
+.fold-4 { fill: var(--fold-4); }
+.fold-5 { fill: var(--fold-5); }
+.crease { fill: none; stroke: var(--crease); stroke-width: 1.5; }
+
+/* Materials */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow), inset 0 1px 0 var(--edge);
+}
+/* The airmail stripe: along the top of the sidebar, the sign-in form and every dialog. */
+.sidebar.glass, #login-form, dialog.glass { background: var(--stripe) top / 100% 4px no-repeat, var(--glass); }
+.list.sheet, .evidence.sheet { background: var(--stripe) top / 100% 4px no-repeat, var(--sheet); }
+.journey.glass { background: var(--stripe) top / 100% 4px no-repeat, var(--glass); }
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 20px; }
+
+/* Icons and evidence marks */
+.icon {
+  flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.logo { width: 24px; height: 24px; }
+.logo .dot, #i-logo .dot { fill: var(--accent); stroke: none; }
+.mark {
+  flex: none; display: inline-block; width: 12px; height: 12px;
+  border: 2px solid var(--open); border-radius: 50%; color: var(--open);
+}
+.mark.likely { background: var(--open); }
+.mark.confirmed { border-color: var(--reply); background: var(--reply); }
+.mark.possible { background: linear-gradient(90deg, var(--open) 50%, transparent 50%); }
+.mark.automated, .mark.ignored { border-color: var(--muted); }
+.mark.start { border-color: var(--text); background: var(--text); }
+.mark.confirmed { outline: 2px solid var(--reply); outline-offset: 2px; }
+.mark.none { height: 2px; border: 0; border-radius: 1px; background: var(--muted); }
+
+/* Controls */
+button, input, select {
+  min-height: 36px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--field); color: var(--text); font: inherit;
+}
+input::placeholder { color: var(--muted); opacity: 1; }
+button {
+  cursor: pointer; font-weight: 500;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), opacity 150ms var(--ease), transform 150ms var(--ease);
+}
+button:hover { border-color: var(--muted); }
+button:active { transform: scale(0.98); }
+/* PostHog's press: a darker edge underneath that flattens when you click. */
+button.primary, .button {
+  border: 1px solid var(--accent-edge); background: var(--accent); color: var(--on-accent);
+  box-shadow: 0 2px 0 var(--accent-edge);
+}
+button.primary:hover, .button:hover { background: var(--accent-hover); opacity: 1; }
+button.primary:active, .button:active { transform: translateY(2px); box-shadow: 0 0 0 var(--accent-edge); }
+button.primary:disabled { opacity: 0.6; transform: none; }
+.button {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px;
+  font-weight: 500; text-decoration: none;
+  transition: background-color 150ms var(--ease), transform 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+button.danger { border-color: transparent; background: transparent; color: var(--danger); }
+button.danger:hover { border-color: currentColor; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.error { color: var(--danger); }
+.error:empty { display: none; }
+.hint { color: var(--secondary); }
+.brand { display: flex; align-items: center; gap: 8px; font: 650 17px/24px var(--display); letter-spacing: -0.01em; }
+
+/* Sign-in */
+.login {
+  min-height: 100dvh; max-width: 1280px; margin: 0 auto; padding: 48px;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 80px;
+}
+.login .brand { margin-bottom: 48px; }
+.login h1 { max-width: 480px; font-family: var(--display); font-size: 56px; line-height: 60px; font-weight: 650; letter-spacing: -0.03em; text-wrap: balance; }
+.login .lead { margin: 16px 0 32px; color: var(--secondary); font-size: 18px; line-height: 28px; }
+.login form { display: grid; gap: 12px; max-width: 400px; padding: 24px; border-radius: 20px; }
+.login form label { font-weight: 500; }
+.login form input, .login form button { min-height: 44px; }
+.scene { position: relative; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; }
+.letter {
+  position: absolute; inset: 4% 12% 20%; padding: 32px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--field); box-shadow: var(--shadow);
+}
+.letter p { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.letter p > span:last-child { margin-left: auto; color: var(--muted); font: 400 13px/20px var(--mono); }
+.letter .letter-title { padding: 0 0 24px; border: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
+.envelope {
+  position: absolute; inset: 44% 0 4%; overflow: hidden; border-radius: 20px;
+  box-shadow: 0 32px 64px rgb(0 0 0 / 16%);
+}
+.envelope::before {
+  content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-radius: inherit;
+  background: var(--stripe) top / 100% 4px no-repeat, var(--sheet);
+}
+.envelope svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flap { fill: var(--sheet); }
+.seam { fill: none; stroke: var(--crease); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+.stamp {
+  position: absolute; top: -2%; right: 4%; width: 124px; min-height: 0; padding: 0; border: 0; border-radius: 4px;
+  background: none; color: #ffffff; transform: rotate(7deg);
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 22%)); transition: transform 250ms var(--ease);
+}
+.stamp:hover { transform: rotate(3deg) scale(1.04); }
+.stamp:active { transform: rotate(7deg) scale(0.97); }
+/* Cream paper with a row of holes cut out of every edge, like a real stamp */
+.stamp-paper {
+  display: grid; justify-items: center; align-content: center; gap: 2px; height: 148px; padding: 14px;
+  background: linear-gradient(#c8402a, #c8402a) center / calc(100% - 24px) calc(100% - 24px) no-repeat #fdfdf8;
+  mask: conic-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px) no-repeat,
+    radial-gradient(circle, transparent 3px, #000 3.5px) -6.2px -6.17px / 12.4px 12.33px;
+  font-size: 13px; font-weight: 400; line-height: 16px;
+}
+.stamp-paper .icon { --accent: #fdfdf8; width: 32px; height: 32px; margin-bottom: 8px; }
+.stamp-paper strong { font-family: var(--display); font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.postmark {
+  position: absolute; left: -84px; bottom: -60px; width: 120px; height: 120px; overflow: visible;
+  fill: none; stroke: var(--open); stroke-width: 3; opacity: 0; transform: rotate(-20deg); pointer-events: none;
+}
+.postmark text { fill: var(--open); stroke: var(--field); stroke-width: 4; paint-order: stroke; text-anchor: middle; font-family: var(--display); font-size: 15px; font-weight: 700; }
+.postmark .small { font-family: var(--mono); font-size: 10px; font-weight: 500; }
+.stamped .postmark { opacity: 0.92; animation: thump 380ms cubic-bezier(0.3, 0, 0.2, 1); }
+@keyframes thump {
+  from { opacity: 0; transform: rotate(-38deg) scale(2.2); }
+  60% { opacity: 1; transform: rotate(-19deg) scale(0.92); }
+}
+.stamp-note {
+  position: absolute; top: calc(-2% + 164px); right: 0; padding: 8px 12px; border-radius: 10px;
+  background: var(--text); color: var(--fold-1); font-weight: 500; animation: rise 250ms var(--ease);
+}
+.stamp-note:empty { display: none; }
+
+/* App shell */
+.shell {
+  height: 100dvh; max-width: 1600px; margin: 0 auto; padding: 16px;
+  display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 16px;
+}
+.sidebar { display: flex; flex-direction: column; min-height: 0; padding: 12px; overflow-y: auto; border-radius: 20px; }
+.sidebar .brand { padding: 8px 8px 24px; }
+.filters, .account { display: grid; gap: 4px; }
+.account { margin-top: auto; padding-top: 24px; }
+#account-name { padding: 0 12px 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.filters button, .nav {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 12px;
+  border-color: transparent; border-radius: 8px; background: transparent; color: var(--secondary); text-align: left; font-weight: 400;
+}
+.filters button:hover, .nav:hover { border-color: transparent; background: var(--raised); }
+.filters button[aria-pressed="true"] { border-color: var(--line); background: var(--sheet); color: var(--text); font-weight: 500; }
+.filters button .icon { color: var(--muted); }
+.filters .tone-due .icon { color: var(--gold); }
+.filters .tone-waiting .icon { color: var(--gold); }
+.filters .tone-engaged .icon { color: var(--open); }
+.filters .tone-replied .icon { color: var(--reply); }
+.filters button[aria-pressed="true"].tone-all .icon { color: var(--text); }
+.count { margin-left: auto; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.main { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+.notice {
+  padding: 8px 16px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--sheet); color: var(--secondary);
+}
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 384px minmax(0, 1fr); gap: 16px; }
+
+/* Email list */
+.list { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.search { position: relative; padding: 12px; border-bottom: 1px solid var(--line); }
+.search .icon { position: absolute; top: 21px; left: 24px; color: var(--muted); pointer-events: none; }
+.search input { width: 100%; padding-left: 40px; border-color: transparent; border-radius: 8px; background: var(--raised); }
+#messages { flex: 1; min-height: 0; padding: 8px 12px 12px; overflow-y: auto; }
+#messages:empty { display: none; }
+#messages li + li { margin-top: 4px; }
+.row {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  width: 100%; padding: 12px; border-color: transparent; border-radius: 8px; background: transparent;
+  text-align: left; font-weight: 400;
+}
+.row:hover { border-color: transparent; background: var(--raised); }
+.row[aria-current="true"] { border-color: var(--line); background: var(--raised); }
+.row:active { transform: none; }
+.row:focus-visible { outline-offset: -2px; }
+.row > span:not(.mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .who { font-weight: 500; }
+.row .subject { grid-column: 2; color: var(--secondary); }
+.row .when, .row .status { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.row .when { font: 400 12px/20px var(--mono); }
+.row .when.due-now { color: var(--warning); }
+.empty { padding: 32px 24px; color: var(--secondary); }
+.older { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding: 12px; border-top: 1px solid var(--line); }
+.older p { color: var(--muted); font-size: 13px; }
+.older button { flex: none; }
+
+/* Email detail */
+.detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; overflow-y: auto; border-radius: 20px; }
+.detail:focus { outline: none; }
+.detail > * { flex: none; }
+.back { display: none; align-items: center; gap: 8px; align-self: flex-start; }
+.journey { padding: 32px; border-radius: 20px; container-type: inline-size; }
+.journey .meta { color: var(--secondary); overflow-wrap: anywhere; }
+/* A franking mark on emails that got a reply. It thumps on when you mark one. */
+.journey { position: relative; }
+.journey h2, .journey .meta { padding-right: 112px; }
+.journey:has(.replied-postmark) h2 { padding-right: 176px; }
+/* A perforated stamp in the corner of every email card, inked by status */
+.post-stamp {
+  --ink: var(--ink-gold);
+  position: absolute; top: 20px; right: 24px; width: 80px; height: 96px;
+  display: grid; place-items: center; align-content: center; gap: 8px;
+  color: var(--stamp-paper); transform: rotate(4deg);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 22%));
+}
+.post-stamp::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(var(--ink), var(--ink)) center / calc(100% - 16px) calc(100% - 16px) no-repeat, var(--stamp-paper);
+  mask: conic-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+    radial-gradient(circle, transparent 2.5px, #000 3px) -4px -4px / 8px 8px;
+}
+.post-stamp.blue { --ink: var(--ink-blue); }
+.post-stamp.red { --ink: var(--ink-red); }
+.post-stamp .icon { width: 28px; height: 28px; stroke-width: 1.75; }
+.post-stamp span { font: 600 9px/12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.journey.enter .post-stamp { animation: stick 420ms var(--ease) backwards; }
+@keyframes stick { from { opacity: 0; transform: rotate(14deg) translateY(-10px) scale(1.08); } }
+/* Before an email is picked: an empty dashed box, the way a postcard marks where the stamp goes */
+.post-stamp.blank {
+  border: 2px dashed var(--line-strong); border-radius: 4px;
+  color: var(--muted); transform: none; filter: none; text-align: center;
+}
+.post-stamp.blank::before { content: none; }
+/* The postmark lands across the stamp's corner, like a real cancellation */
+.replied-postmark {
+  position: absolute; top: 64px; right: 92px; width: 88px; height: 88px; color: var(--reply);
+  opacity: 0.9; transform: rotate(-12deg); pointer-events: none;
+}
+.replied-postmark.thump { animation: thump-reply 420ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes thump-reply {
+  from { opacity: 0; transform: rotate(-34deg) scale(2); }
+  60% { opacity: 1; transform: rotate(-10deg) scale(0.94); }
+  to { opacity: 0.9; transform: rotate(-12deg) scale(1); }
+}
+.journey h2 { margin-top: 8px; font-family: var(--display); font-size: 36px; line-height: 40px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.journey .result { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 18px; line-height: 24px; }
+.path { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 48px; }
+.path li { position: relative; padding-right: 16px; }
+.path .mark { display: block; width: 28px; height: 28px; border-width: 3px; }
+.path .mark.none {
+  height: 28px; border-radius: 0;
+  background: linear-gradient(var(--muted), var(--muted)) center / 100% 3px no-repeat;
+}
+.path li:not(:last-child)::before {
+  content: ""; position: absolute; top: 13px; left: 40px; right: 12px; border-top: 2px dashed var(--line-strong);
+}
+.path li.before-weak::before { border-top: 2px dashed var(--muted) !important; }
+.path strong, .path span:not(.mark) { display: block; }
+.path strong { margin-top: 16px; }
+.path span:not(.mark) { color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+@container (max-width: 560px) {
+  .path { grid-auto-flow: row; gap: 24px; margin-top: 32px; }
+  .path li { min-height: 44px; padding: 0 0 0 44px; }
+  .path .mark { position: absolute; top: 0; left: 0; }
+  .path strong { margin-top: 0; }
+  .path li:not(:last-child)::before {
+    top: 36px; bottom: -16px; left: 13px; right: auto; border-top: 0; border-left: 2px dashed var(--line-strong);
+  }
+  .path li.before-weak::before { border-top: 0 !important; border-left: 2px dashed var(--muted); }
+}
+.journey.enter .path li { animation: rise 400ms var(--ease) backwards; }
+.journey.enter .path li:nth-child(2) { animation-delay: 60ms; }
+.journey.enter .path li:nth-child(3) { animation-delay: 120ms; }
+.journey.enter .path li:nth-child(4) { animation-delay: 180ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+.evidence { padding: 24px 32px 32px; }
+.due {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line);
+}
+.due span { display: flex; align-items: center; gap: 8px; color: var(--warning); font-weight: 500; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions label { display: flex; align-items: center; gap: 8px; margin-left: 8px; color: var(--secondary); }
+.evidence h3 { margin: 32px 0 8px; font-size: 18px; line-height: 24px; }
+.group-note { max-width: 640px; margin-bottom: 16px; color: var(--secondary); }
+.timeline li {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  padding: 16px 0; border-top: 1px solid var(--line);
+}
+.timeline time { color: var(--muted); font: 400 12px/20px var(--mono); }
+.timeline p { grid-column: 2 / -1; color: var(--secondary); overflow-wrap: anywhere; }
+.footnote { max-width: 640px; margin: 16px 0 24px; color: var(--muted); }
+.evidence > .danger { margin-left: -12px; }
+
+/* Before an email is selected */
+.guide { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+.guide h2 { max-width: 480px; font-family: var(--display); font-weight: 600; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; max-width: 720px; margin-top: 48px; }
+.legend li { display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 4px 16px; }
+.legend .mark { grid-row: span 2; width: 28px; height: 28px; border-width: 3px; }
+.legend .mark.none { height: 3px; margin-top: 12px; }
+.legend p { grid-column: 2; color: var(--secondary); }
+
+/* Dialogs */
+dialog {
+  width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 24px; overflow-y: auto;
+  border-radius: 20px; color: var(--text); transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+}
+
+dialog::backdrop { background: var(--backdrop, rgb(18 18 16 / 40%)); }
+@starting-style { dialog[open] { opacity: 0; transform: translateY(8px); } }
+dialog h2 { font-family: var(--display); font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+dialog .hint { margin-top: 8px; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.team-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 16px; margin: 24px 0 16px; }
+.team-form label, .stack label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.team-form > .primary { grid-column: 1 / -1; justify-self: end; }
+.team-form select { width: 100%; }
+.stack { display: grid; gap: 16px; margin-top: 24px; }
+.stack .hint { margin-top: -8px; }
+.with-button { display: flex; gap: 8px; }
+.with-button input { flex: 1; min-width: 0; }
+.code { font-family: var(--mono); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+dialog .error { margin-bottom: 16px; }
+.team-list { border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); }
+.team-list:empty { display: none; }
+.team-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 12px 16px; }
+.team-list li + li { border-top: 1px solid var(--line); }
+.person { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.person strong, .person span { display: block; }
+.person span { color: var(--muted); font-size: 13px; }
+.team-summary { margin: 16px 0 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.team-summary:empty { display: none; }
+.team-add { margin: 24px 0 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.team-add + .team-form { margin-top: 12px; }
+.person .activity { position: relative; margin-top: 8px; padding-left: 18px; }
+.activity::before {
+  content: ""; position: absolute; top: 5px; left: 0; box-sizing: border-box; width: 10px; height: 10px;
+  border: 2px solid var(--muted); border-radius: 50%;
+}
+.activity.is-active::before { border-color: var(--reply); background: var(--reply); }
+.activity.is-inactive::before { background: linear-gradient(90deg, var(--muted) 50%, transparent 50%); }
+.activity b { color: var(--text); font-weight: 500; }
+.person .outdated { color: var(--warning); font-weight: 500; }
+#reset, #details, #change { width: min(480px, calc(100vw - 32px)); }
+#details dl { margin: 24px 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); }
+#details dt { padding: 12px 16px 0; color: var(--muted); font-size: 13px; }
+#details dd { margin: 0; padding: 4px 16px 12px; overflow-wrap: anywhere; user-select: all; }
+#details dd + dt { border-top: 1px solid var(--line); }
+#details-status:empty { display: none; }
+
+.nav.attention { color: var(--text); font-weight: 500; }
+.nav.attention .icon { color: var(--warning); }
+.never-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 12px; margin: 24px 0 8px; }
+.never-form label { display: grid; gap: 8px; }
+.never-form input { width: 100%; }
+#never h3 { margin: 24px 0 0; font-size: 16px; line-height: 24px; }
+#never h3 + .hint { margin: 0 0 12px; }
+.never-list { border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); }
+.never-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 8px 8px 16px; }
+.never-list li + li { border-top: 1px solid var(--line); }
+.never-list span { min-width: 0; overflow-wrap: anywhere; }
+.never-list button { flex: none; }
+.never-list .none { color: var(--muted); }
+.release-notes { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); overflow-wrap: anywhere; }
+.release-notes.important { border-color: var(--danger); color: var(--danger); font-weight: 500; }
+button.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.steps { margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 16px; padding: 16px; counter-increment: step; }
+.steps li + li { border-top: 1px solid var(--line); }
+.steps li::before {
+  content: counter(step); display: grid; place-items: center; width: 28px; height: 28px;
+  border: 2px solid var(--text); border-radius: 50%; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.steps p { margin: 4px 0 0; color: var(--secondary); }
+.steps b, .hint b { font-weight: 500; color: var(--text); }
+.steps .button, .steps .with-button { margin-top: 12px; }
+
+.receipt {
+  display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 8px 12px;
+  border-color: transparent; border-top-color: var(--line); border-radius: 0; background: none;
+  color: var(--secondary); text-align: left; font-size: 13px; font-weight: 400;
+}
+.receipt:hover { border-color: transparent; border-top-color: var(--line); }
+/* Both lines share one space, so nothing moves when they swap. */
+.receipt-text { display: grid; }
+.receipt-text > span { grid-area: 1 / 1; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+.receipt-seen { opacity: 0; transform: translateY(6px); }
+.receipt .checks path { transition: stroke 200ms var(--ease); }
+.receipt .checks path + path { transition-delay: 120ms; }
+.receipt.seen .receipt-seen, .receipt:focus-visible .receipt-seen { opacity: 1; transform: none; }
+.receipt.seen .receipt-text > :first-child, .receipt:focus-visible .receipt-text > :first-child { opacity: 0; transform: translateY(-6px); }
+.receipt.seen .checks path, .receipt:focus-visible .checks path { stroke: var(--read); }
+@media (hover: hover) {
+  .receipt:hover .receipt-seen { opacity: 1; transform: none; }
+  .receipt:hover .receipt-text > :first-child { opacity: 0; transform: translateY(-6px); }
+  .receipt:hover .checks path { stroke: var(--read); }
+}
+
+/* Walkthrough. The pictures match what people see in Gmail, including its blue check marks. */
+#tour { width: min(480px, calc(100vw - 32px)); padding: 0; }
+.tour-art {
+  display: grid; height: 208px; padding: 24px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(to bottom right, var(--fold-3) 50%, var(--fold-4) 50.2%);
+}
+.tour-scene { display: grid; place-items: center; animation: rise 300ms var(--ease); }
+.tour-card {
+  width: 100%; max-width: 336px; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--field); box-shadow: var(--shadow);
+}
+.tour-switch {
+  flex: none; width: 24px; height: 14px; border-radius: 7px;
+  background: radial-gradient(circle at 17px 7px, var(--on-accent) 5px, transparent 5.5px) var(--accent);
+}
+.tour-extension { display: flex; align-items: center; gap: 12px; }
+.tour-extension p { flex: 1; }
+.tour-extension strong, .tour-extension p span { display: block; }
+.tour-extension p span { color: var(--muted); font-size: 13px; }
+.tour-compose i { display: block; height: 8px; margin-top: 12px; border-radius: 4px; background: var(--raised); }
+.tour-compose i + i { width: 64%; }
+.tour-compose > div { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.tour-send { padding: 8px 20px; border-radius: 18px; background: #0b57d0; color: #fff; font-weight: 500; }
+.tour-tracking {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px;
+  font-size: 13px; font-weight: 500; outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.tour-results { padding: 4px 16px; }
+.tour-results li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.tour-results li + li { border-top: 1px solid var(--line); }
+.checks {
+  --read: light-dark(#0b6bcb, #6cb2f5);
+  flex: none; width: 22px; height: 14px; fill: none; stroke: var(--muted);
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.checks.read path, .checks.maybe path:first-child { stroke: var(--read); }
+.tour-copy { min-height: 168px; padding: 24px 24px 0; }
+.tour-count { margin-bottom: 4px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tour-copy h2 { font-family: var(--display); font-weight: 600; text-wrap: balance; }
+#tour-text { margin-top: 8px; color: var(--secondary); font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.tour-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 24px; }
+#tour-skip { margin: 0 auto 0 -12px; border-color: transparent; background: transparent; color: var(--secondary); font-weight: 400; }
+#tour-skip:hover { color: var(--text); }
+
+/* Tablet: the list and the email take turns */
+@media (max-width: 1160px) {
+  .shell { grid-template-columns: 224px minmax(0, 1fr); }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .detail { display: none; }
+  .layout.showing .list { display: none; }
+  .layout.showing .detail { display: flex; }
+  .back { display: inline-flex; }
+  .login { gap: 48px; padding: 32px; }
+  .login h1 { font-size: 44px; line-height: 48px; }
+}
+
+@media (max-width: 760px) {
+  .shell { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+  .main { flex: 1; gap: 8px; }
+  .sidebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; flex: none; gap: 8px; padding: 8px; overflow: visible; border-radius: 16px; }
+  .sidebar .brand { padding: 0 8px; }
+  .account { grid-row: 1; grid-column: 2; display: flex; gap: 4px; margin: 0; padding: 0; }
+  #tour-open { display: none; } /* No room here, and the extension needs a computer anyway. */
+  #account-name, .nav span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nav { justify-content: center; width: 44px; min-height: 44px; padding: 0; }
+  .filters { grid-column: 1 / -1; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters button { flex: none; width: auto; min-height: 44px; white-space: nowrap; }
+  .filters .icon { display: none; }
+  .filters button:focus-visible { outline-offset: -2px; }
+  .count { margin: 0; }
+  .shell:has(.layout.showing) .filters { display: none; }
+  .receipt { grid-column: 1 / -1; justify-content: center; margin: 0; padding: 4px; }
+  .shell:has(.layout.showing) .receipt { display: none; }
+  .sheet, .journey, .detail { border-radius: 16px; }
+  .detail { gap: 8px; }
+  button, input, select { min-height: 44px; }
+  .search .icon { top: 25px; }
+  input, select { font-size: 16px; }
+  .journey { padding: 24px 20px; }
+  .journey h2 { font-size: 28px; line-height: 32px; }
+  .post-stamp { top: 14px; right: 14px; width: 56px; height: 64px; gap: 4px; }
+  .post-stamp .icon { width: 20px; height: 20px; }
+  .post-stamp span { display: none; }
+  .post-stamp.blank span { display: block; font-size: 8px; line-height: 10px; }
+  .replied-postmark { top: 40px; right: 40px; width: 64px; height: 64px; }
+  .journey h2, .journey .meta { padding-right: 64px; }
+  .evidence { padding: 20px; }
+  .actions label { margin-left: 0; }
+  .timeline li { grid-template-columns: 12px minmax(0, 1fr); }
+  .timeline time { grid-column: 2; }
+  .timeline .mark { grid-row: 1; }
+  dialog { padding: 20px; }
+  .tour-copy { min-height: 192px; padding: 20px 20px 0; }
+  .tour-actions { padding: 20px; }
+  .never-form { grid-template-columns: minmax(0, 1fr); }
+  .team-form { grid-template-columns: minmax(0, 1fr); }
+  .team-form > .primary { justify-self: stretch; }
+
+  .login { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 40px; padding: 24px 20px 48px; }
+  .login .brand { margin-bottom: 40px; }
+  .login h1 { font-size: 40px; line-height: 44px; }
+  .login .lead { margin-bottom: 24px; }
+  .login form { max-width: none; padding: 20px; }
+  .stamp { top: -20px; right: 0; width: 100px; }
+  .stamp-note { top: 116px; }
+  .postmark { left: -72px; bottom: -44px; width: 96px; height: 96px; }
+  .stamp-paper { height: 123px; mask-size: calc(100% - 12px) calc(100% - 12px), 12.5px 12.3px; mask-position: center, -6.25px -6.15px; }
+  .stamp-paper .icon { width: 24px; height: 24px; margin-bottom: 4px; }
+  .stamp-paper strong { font-size: 18px; line-height: 24px; }
+  .stamp-paper { font-size: 11px; }
+  .letter { inset: 2% 8% 16%; padding: 20px; }
+  .letter p { padding: 8px 0; }
+  .letter .letter-title { padding-bottom: 12px; }
+}
+
+/* The smallest phones only have room for the logo beside the menu. */
+@media (max-width: 420px) {
+  .sidebar .brand { gap: 0; font-size: 0; }
+}
+
+@media (prefers-contrast: more) {
+  :root { --sheet: var(--field); --line: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .mark { forced-color-adjust: none; }
+}
+
+/* ---------- Built by Luvai, and the easter eggs ---------- */
+.stamp-paper .stamp-proto { font: 500 12px/16px var(--mono); opacity: 0.85; }
+.receipt-text { font: 500 12px/20px var(--mono); }
+.receipt .proto { color: var(--reply); }
+.receipt .caret {
+  display: inline-block; width: 7px; height: 13px; margin-left: 2px; vertical-align: -2px;
+  background: currentColor; animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Messages from the easter eggs */
+.egg {
+  position: fixed; left: 50%; bottom: 24px; z-index: 100; max-width: calc(100vw - 32px);
+  padding: 10px 16px; border-radius: 10px; background: var(--text); color: var(--paper);
+  font-weight: 500; box-shadow: var(--shadow); pointer-events: none;
+  opacity: 0; transform: translate(-50%, 8px); transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+}
+.egg.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Stamps lift a little when you point at them, like they're about to peel */
+.post-stamp:not(.blank) { transition: transform 250ms var(--ease); }
+.post-stamp:not(.blank):hover { transform: rotate(-2deg) translateY(-3px) scale(1.04); }
+.post-stamp.blank span + span, .post-stamp.blank:hover span:first-child { display: none; }
+.post-stamp.blank:hover span + span { display: block; }
+
+/* Express post: the airmail stripes start running */
+.express :is(.sidebar.glass, .list.sheet, .evidence.sheet, .journey.glass, #login-form, dialog.glass) {
+  background-size: calc(100% + 57px) 4px, auto;
+  animation: express 500ms linear infinite;
+}
+@keyframes express { from { background-position: -56.57px 0, 0 0; } to { background-position: 0 0, 0 0; } }
+
+/* Posted: the logo flies off and comes back */
+.sidebar .brand { cursor: default; user-select: none; }
+.brand.posted .logo { animation: posted 1.4s var(--ease); }
+@keyframes posted {
+  35% { transform: translate(140px, -60px) rotate(25deg) scale(0.4); opacity: 0; }
+  55% { transform: translate(-40px, 0) scale(0.6); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt .caret, .express *, .brand.posted .logo { animation: none !important; }
+}

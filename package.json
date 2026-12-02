@@ -1,0 +1,21 @@
+{
+  "name": "sentlight",
+  "version": "0.11.0",
+  "private": true,
+  "description": "Your own email tracker for Gmail. Honest open, click and reply tracking on your own Cloudflare account. Built by Luvai.",
+  "author": "Luvai (sent://luvai)",
+  "license": "MIT",
+  "repository": "github:luvai-052/sentlight",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "build": "node scripts/build.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "demo": "npm run demo --prefix server",
+    "test": "npm test --prefix server"
+  },
+  "devDependencies": {
+    "wrangler": "^4.132.0"
+  }
+}

@@ -1,0 +1,106 @@
+/* Postmark colours (see server/public/styles.css): khaki paper, post office red for the main action,
+   Gmail's own blue for the check marks. Everything is solid, so it's readable on any Gmail theme. */
+.slt-cell { padding: 0 8px; vertical-align: middle; }
+.slt-toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px;
+  border: 1px solid rgb(35 37 29 / 22%); border-radius: 10px; background: #fdfdf8; color: #4b4d45; cursor: pointer;
+  font: 500 13px/20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; white-space: nowrap;
+  transition: background-color 150ms, border-color 150ms;
+}
+.slt-toggle::before {
+  content: ""; width: 24px; height: 14px; border-radius: 7px;
+  background: radial-gradient(circle at 7px 7px, #fff 5px, transparent 5.5px) #77777d;
+}
+.slt-toggle[aria-checked="true"] { color: #23251d; }
+.slt-toggle[aria-checked="true"]::before { background: radial-gradient(circle at 17px 7px, #fff 5px, transparent 5.5px) #c8402a; }
+.slt-toggle.slt-problem { border-color: #b8321f; color: #b8321f; }
+.slt-toggle.slt-problem::before { width: 14px; border-radius: 50%; background: radial-gradient(circle, #fff 2px, transparent 2.5px) #b8321f; }
+.slt-toggle:hover { border-color: rgb(35 37 29 / 40%); }
+.slt-toggle:disabled { border-color: rgb(35 37 29 / 22%); color: #855700; cursor: default; }
+.slt-toggle:disabled::before { content: none; }
+
+.slt-status {
+  display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px; min-width: 32px;
+  margin: 0 8px 0 0; padding: 0 5px; border: 0; border-radius: 6px; background: #fff; cursor: pointer; vertical-align: middle;
+  font: 500 12px/20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #5e5e63;
+}
+.slt-status:hover { background: #ececee; }
+.slt-status svg { flex: none; width: 22px; height: 14px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.slt-status path { stroke: #77777d; }
+.slt-status.slt-read path, .slt-status.slt-maybe path:first-child { stroke: #0b6bcb; }
+.slt-count:empty { display: none; }
+
+.slt-card, .slt-dialog {
+  box-sizing: border-box; border: 1px solid rgb(35 37 29 / 14%); color: #23251d;
+  background: repeating-linear-gradient(135deg, #c8402a 0 10px, transparent 10px 20px, #2f6fd8 20px 30px, transparent 30px 40px) top / 100% 4px no-repeat, #fdfdf8;
+  box-shadow: 0 1px 2px rgb(35 37 29 / 8%), 0 16px 40px -12px rgb(35 37 29 / 30%);
+  font: 400 14px/20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+.slt-card {
+  position: fixed; z-index: 2147483000; width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 16px);
+  padding: 16px; overflow-y: auto; border-radius: 16px; text-align: left; white-space: normal;
+  animation: slt-rise 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes slt-rise { from { opacity: 0; transform: translateY(6px); } }
+.slt-card-title { display: block; margin-bottom: 4px; font-size: 18px; line-height: 24px; font-weight: 500; }
+.slt-card p { margin: 0; color: #4b4d45; overflow-wrap: anywhere; }
+.slt-card ul { margin: 12px 0; padding: 0; border-top: 1px solid rgb(35 37 29 / 12%); list-style: none; }
+.slt-card li {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 0;
+  border-bottom: 1px solid rgb(35 37 29 / 12%); list-style: none;
+}
+.slt-card li::before {
+  content: ""; flex: none; box-sizing: border-box; width: 10px; height: 10px; border: 2px solid #0b6bcb; border-radius: 50%;
+}
+.slt-card li.slt-read::before { background: #0b6bcb; }
+.slt-card li.slt-maybe::before { background: linear-gradient(90deg, #0b6bcb 50%, transparent 50%); }
+.slt-card li.slt-unread::before { border-color: #77777d; }
+.slt-card time { margin-left: auto; color: #5c5e55; font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.slt-card p.slt-card-note { margin-top: 12px; color: #5c5e55; font-size: 12px; line-height: 16px; }
+
+.slt-toast {
+  position: fixed; z-index: 2147483000; bottom: 24px; left: 24px; box-sizing: border-box; max-width: min(400px, calc(100vw - 48px));
+  padding: 12px 16px; border-radius: 10px; background: #23251d; color: #fdfdf8;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%); font: 400 14px/20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+.slt-update {
+  position: fixed; z-index: 2147482000; bottom: 88px; left: 24px; box-sizing: border-box; width: min(336px, calc(100vw - 48px));
+  padding: 16px; border: 1px solid rgb(35 37 29 / 14%); border-radius: 16px; color: #23251d;
+  background: repeating-linear-gradient(135deg, #c8402a 0 10px, transparent 10px 20px, #2f6fd8 20px 30px, transparent 30px 40px) top / 100% 4px no-repeat, #fdfdf8;
+  box-shadow: 0 16px 40px -12px rgb(35 37 29 / 30%); font: 400 14px/20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+.slt-update.slt-important { border-color: #b8321f; box-shadow: inset 0 4px #b8321f, 0 8px 24px rgb(0 0 0 / 18%); overflow: hidden; }
+.slt-update strong { display: block; font-size: 16px; line-height: 24px; font-weight: 500; }
+.slt-update p { margin: 4px 0 12px; color: #4b4d45; overflow-wrap: anywhere; }
+.slt-update div { display: flex; justify-content: flex-end; gap: 8px; }
+.slt-update button {
+  min-height: 36px; padding: 0 12px; border: 1px solid rgb(35 37 29 / 22%); border-radius: 10px; background: #fdfdf8; color: #23251d;
+  cursor: pointer; font: inherit; font-weight: 500; box-shadow: 0 2px 0 rgb(35 37 29 / 12%);
+}
+.slt-update button.slt-primary, .slt-dialog button.slt-primary { border-color: #94301f; background: #c8402a; color: #fff; box-shadow: 0 2px 0 #94301f; }
+.slt-update button:active, .slt-dialog button:active { transform: translateY(2px); box-shadow: none; }
+.slt-update button:focus-visible { outline: 2px solid #2f6fd8; outline-offset: 2px; }
+.slt-dialog { width: min(528px, calc(100vw - 32px)); padding: 24px; border-radius: 20px; }
+.slt-dialog::backdrop { background: rgb(0 0 0 / 32%); }
+.slt-dialog h2 { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 500; }
+.slt-dialog p { margin: 0 0 24px; color: #4b4d45; }
+.slt-dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.slt-dialog button {
+  min-height: 36px; padding: 0 12px; border: 1px solid rgb(35 37 29 / 22%); border-radius: 10px; background: #fdfdf8; color: #23251d;
+  cursor: pointer; font: inherit; font-weight: 500; box-shadow: 0 2px 0 rgb(35 37 29 / 12%);
+}
+.slt-dialog ul {
+  max-height: 160px; margin: -8px 0 24px; padding: 4px 12px; overflow-y: auto;
+  border: 1px solid rgb(35 37 29 / 14%); border-radius: 10px; background: #fff; list-style: none;
+}
+.slt-dialog li { margin: 0; padding: 6px 0; overflow-wrap: anywhere; list-style: none; }
+.slt-dialog li + li { border-top: 1px solid rgb(35 37 29 / 12%); }
+.slt-toggle:focus-visible, .slt-status:focus-visible, .slt-dialog button:focus-visible, .slt-dialog ul:focus-visible { outline: 2px solid #2f6fd8; outline-offset: 2px; }
+
+@media (prefers-contrast: more) {
+  .slt-card, .slt-dialog { border-color: #5c5e55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slt-card { animation: none; }
+  .slt-toggle { transition: none; }
+}
