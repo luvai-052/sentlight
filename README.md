@@ -2,7 +2,22 @@
 
 **Your own email tracker for Gmail.** See who opened your email, clicked your link or replied, right inside Gmail. It runs on your own Cloudflare account, under your own name. No subscription, no per-seat fees, and nobody else holding your data.
 
-Built by **Luvai** · `sent://luvai`
+[![MIT license](https://img.shields.io/badge/license-MIT-c8402a)](LICENSE)
+[![Runs on Cloudflare's free plan](https://img.shields.io/badge/runs%20on-Cloudflare%20free%20plan-f38020)](#set-it-up-about-10-minutes)
+[![Chrome extension for Gmail](https://img.shields.io/badge/Gmail-Chrome%20extension-5b8def)](docs/GUIDE.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hot-forward-dark.png">
+  <img alt="The Sentlight dashboard. An email to a prospect is marked as a hot lead because it may have been forwarded: it was opened in Germany for the first time, after earlier opens from India." src="docs/images/hot-forward-light.png">
+</picture>
+
+<details>
+<summary><b>Watch a 13-second tour</b>: compose in Gmail, send, and follow the email as it's opened, clicked and replied to</summary>
+<br>
+<img alt="Sending a tracked email from Gmail, then the dashboard showing it opened, clicked and replied to" src="docs/images/demo.gif">
+</details>
+
+Built by **Luvai** · `sent://luvai` · If it saves you a subscription, a ⭐ helps other people find it.
 
 ---
 
@@ -15,6 +30,18 @@ Built by **Luvai** · `sent://luvai`
 - **Chrome notifications** the moment someone opens your email.
 - **A dashboard for your whole team.** Everyone has a private account. Admins add people and see who's active, but never see anyone else's emails.
 - **Your brand.** Your name, your colour and your logo, on the website and the extension.
+
+## Why not a hosted tracker?
+
+| | Sentlight | A typical hosted tracker |
+|---|---|---|
+| Price for a team of 5 | $0 on Cloudflare's free plan | Per seat. Yesware Pro is [$15 per user a month](https://www.yesware.com/plans-and-pricing), billed yearly |
+| Where your data lives | Your own Cloudflare account | The vendor's servers |
+| Whose name your team sees | Yours: name, colour and logo | The vendor's |
+| Automated opens | Graded as likely, possible or automated, with the reason shown | Often counted as opens |
+| Source code | Open, MIT licensed | Closed |
+
+Hosted trackers do more around tracking, such as sequences and CRM sync. Sentlight does tracking, alerts and reminders well, and stays yours.
 
 ## How it works
 
