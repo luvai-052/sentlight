@@ -1,5 +1,5 @@
 {
-  "version": "0.12.0",
-  "notes": "Hot-lead alerts: know when someone opens your email 3 times, may have forwarded it, or comes back to it after 2 weeks. See Hot leads on the website.",
+  "version": "0.12.1",
+  "notes": "Small update: a link to luvai.dev, where you can find more apps by the same developer, on the sign-in page, dashboard and settings.",
   "importantVersion": "0.9.1"
 }

@@ -182,5 +182,5 @@ ${bold(`✓ ${name} is live at ${config.url}`)}
   3. Choose Get the extension, and follow the steps to add it to Chrome.
 
 ${dim('Changed something? Run `npm run deploy`. Your data stays where it is.')}
-${dim('Built on Sentlight by Luvai · sent://luvai')}
+${dim('Built on Sentlight by Luvai · More apps at https://luvai.dev')}
 `);

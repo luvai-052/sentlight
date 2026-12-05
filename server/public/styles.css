@@ -572,6 +572,17 @@ button.link { min-height: 0; padding: 0; border: 0; background: none; color: var
   .login h1 { font-size: 44px; line-height: 48px; }
 }
 
+/* The developer's tag: always present, always quiet */
+.dev-tag {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px 0; color: var(--muted);
+  font-size: 13px; line-height: 20px; text-decoration: none;
+}
+.dev-tag b { color: var(--secondary); font: 500 12px/20px var(--mono); }
+.dev-tag .icon { width: 14px; height: 14px; transition: transform 150ms var(--ease); }
+.dev-tag:hover b, .dev-tag:focus-visible b { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.dev-tag:hover .icon { transform: translate(1px, -1px); }
+.login-form .dev-tag { margin-top: 16px; padding: 0; }
+
 @media (max-width: 760px) {
   .shell { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
   .main { flex: 1; gap: 8px; }
@@ -588,8 +599,10 @@ button.link { min-height: 0; padding: 0; border: 0; background: none; color: var
   .filters button:focus-visible { outline-offset: -2px; }
   .count { margin: 0; }
   .shell:has(.layout.showing) .filters { display: none; }
-  .receipt { grid-column: 1 / -1; justify-content: center; margin: 0; padding: 4px; }
+  .receipt { grid-column: 1; justify-content: flex-start; margin: 0; padding: 4px 8px; border-top-color: transparent; }
   .shell:has(.layout.showing) .receipt { display: none; }
+  .sidebar .dev-tag { grid-column: 2; justify-content: flex-end; min-height: 44px; padding: 0 8px; }
+  .shell:has(.layout.showing) .dev-tag { display: none; }
   .sheet, .journey, .detail { border-radius: 16px; }
   .detail { gap: 8px; }
   button, input, select { min-height: 44px; }

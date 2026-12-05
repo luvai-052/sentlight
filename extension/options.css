@@ -155,3 +155,9 @@ button:disabled { opacity: 0.6; cursor: default; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 @media (forced-colors: active) { input[type="checkbox"] { appearance: auto; } input[type="checkbox"]::before { content: none; } }
+
+/* The developer's tag */
+.dev-tag { margin: 32px 0 0; text-align: center; font-size: 13px; }
+.dev-tag a { color: var(--muted); text-decoration: none; }
+.dev-tag b { color: var(--secondary); font-weight: 500; }
+.dev-tag a:hover b, .dev-tag a:focus-visible b { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

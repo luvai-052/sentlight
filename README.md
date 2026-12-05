@@ -17,7 +17,7 @@
 <img alt="Sending a tracked email from Gmail, then the dashboard showing it opened, clicked and replied to" src="docs/images/demo.gif">
 </details>
 
-Built by **Luvai** · `sent://luvai` · If it saves you a subscription, a ⭐ helps other people find it.
+Built by **Luvai** · More apps at **[luvai.dev](https://luvai.dev)** · If it saves you a subscription, a ⭐ helps other people find it.
 
 ---
 
@@ -98,7 +98,7 @@ Open your address and sign in. Choose **Team** to add people, then **Get the ext
 | `sentlight.config.json` | Your address, admin email, Cloudflare account and how many days to keep history. Made by `npm run setup`, and kept out of git. |
 | `release.json` | The version and notes your team sees when you publish an extension update. |
 
-Your brand replaces the name Sentlight everywhere your team looks. A small developer credit, `sent://luvai`, stays in the corner of the dashboard. Please keep it. It's how other people find this project.
+Your brand replaces the name Sentlight everywhere your team looks. A small developer tag, *Built by Luvai · More apps at luvai.dev*, stays on the sign-in page, in the corner of the dashboard and in the extension settings. Please keep it. It's how other people find this project.
 
 There are a few easter eggs, too. We'll let you find them.
 

@@ -13,7 +13,7 @@ const at = (...parts) => join(ROOT, ...parts);
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
 // The developer credit. It stays in every copy, whatever the brand is called.
-export const CREDIT = 'Built on Sentlight by Luvai (sent://luvai).';
+export const CREDIT = 'Built on Sentlight by Luvai. More apps at luvai.dev.';
 
 export const DEFAULT_BRAND = { name: 'Sentlight', accent: '', logo: '' };
 
