@@ -5,8 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { isPublicHttps, isValidOwner, parseOtherUrls } from './origin.js';
 import { MAX_PASSWORD, MIN_PASSWORD } from './passwords.js';
 
-export { isPublicHttps };
-
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 export function loadConfig(env = process.env) {

@@ -884,7 +884,8 @@ test('old activity does not alert again, but an email opened after weeks is a ho
   clock += 20 * 86_400_000;
   await visit(m.pixelUrl);
   clock += 60_000;
-  const { alerts } = (await call(ana.key, 'GET', '/api/alerts')).body;
+  const extension = { Authorization: `Bearer ${ana.key}`, 'X-Sentlight-Version': '0.12.0' };
+  const { alerts } = (await call(extension, 'GET', '/api/alerts')).body;
   assert.deepEqual(alerts.map((a) => [a.type, a.sign, a.quietDays, a.first]), [['hot', 'revived', 20, false]]);
 });
 

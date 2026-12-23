@@ -2,7 +2,7 @@
 // Safe to run again. It keeps your answers, and never touches your data.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { build, loadBrand, ROOT } from './build.mjs';
 
@@ -86,7 +86,7 @@ const url = (await ask('Web address', saved.url, (v) =>
 const accent = await ask('Button colour, as a hex code', brand.accent || '#c8402a', (v) =>
   (/^#[0-9a-f]{6}$/i.test(v) ? '' : 'Use a hex colour such as #c8402a'));
 const logo = await ask('Logo, as the path to a square PNG (optional)', brand.logo ? brand.logo.replace(`${ROOT}/`, '') : '', (v) =>
-  (!v || (/\.png$/i.test(v) && existsSync(join(ROOT, v))) || existsSync(v) ? '' : "Can't find that PNG file"));
+  (!v || (/\.png$/i.test(v) && existsSync(resolve(ROOT, v))) ? '' : "Can't find that PNG file"));
 
 writeFileSync(BRAND, `${JSON.stringify({ name, accent: accent.toLowerCase() === '#c8402a' ? '' : accent, logo }, null, 2)}\n`);
 

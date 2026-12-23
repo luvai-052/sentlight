@@ -1,5 +1,5 @@
-export const SELF_WINDOW = 30_000;
-export const INSTANT_WINDOW = 10_000;
+const SELF_WINDOW = 30_000;
+const INSTANT_WINDOW = 10_000;
 const BURST_WINDOW = 2_000;
 
 /** Reduce a user agent to a coarse category. The raw value is never stored. */

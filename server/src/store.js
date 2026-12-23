@@ -399,10 +399,12 @@ export function createStore(db, ownerLogin, now = Date.now) {
         if (!m) return false;
         if (m.sent_at) return true; // Retries must not move the send time.
         const time = Math.min(now(), Math.max(m.created_at, at));
-        db.prepare('UPDATE messages SET sent_at = ?, results = NULL WHERE user_id = ? AND id = ?').run(time, userId, id);
-        q.setDue.run(userId, id);
-        q.tracked.run(time, userId);
-        q.bump.run(userId);
+        transaction(() => {
+          db.prepare('UPDATE messages SET sent_at = ?, results = NULL WHERE user_id = ? AND id = ?').run(time, userId, id);
+          q.setDue.run(userId, id);
+          q.tracked.run(time, userId);
+          q.bump.run(userId);
+        });
         return true;
       },
 
@@ -410,22 +412,24 @@ export function createStore(db, ownerLogin, now = Date.now) {
         if (!q.byId.get(userId, id)) return null;
         const set = (column, value) =>
           db.prepare(`UPDATE messages SET ${column} = ? WHERE user_id = ? AND id = ?`).run(value, userId, id);
-        if ('replied' in changes) {
-          set('replied_at', changes.replied ? now() : null);
-          set('reply_detected', 0);
-          // Once someone says there's no reply, don't mark it automatically again.
-          set('reply_ignored', changes.replied ? 0 : 1);
-        }
-        if ('muted' in changes) set('muted', changes.muted ? 1 : 0);
-        // Only opens from now on can repeat, so turning this on never alerts about old ones.
-        if ('everyOpen' in changes) set('every_since', changes.everyOpen ? now() : null);
-        if ('reminderDays' in changes) {
-          set('reminder_days', changes.reminderDays);
-          set('reminder_dismissed_at', null);
-        }
-        if ('reminderDismissed' in changes) set('reminder_dismissed_at', changes.reminderDismissed ? now() : null);
-        q.setDue.run(userId, id);
-        q.bump.run(userId);
+        transaction(() => {
+          if ('replied' in changes) {
+            set('replied_at', changes.replied ? now() : null);
+            set('reply_detected', 0);
+            // Once someone says there's no reply, don't mark it automatically again.
+            set('reply_ignored', changes.replied ? 0 : 1);
+          }
+          if ('muted' in changes) set('muted', changes.muted ? 1 : 0);
+          // Only opens from now on can repeat, so turning this on never alerts about old ones.
+          if ('everyOpen' in changes) set('every_since', changes.everyOpen ? now() : null);
+          if ('reminderDays' in changes) {
+            set('reminder_days', changes.reminderDays);
+            set('reminder_dismissed_at', null);
+          }
+          if ('reminderDismissed' in changes) set('reminder_dismissed_at', changes.reminderDismissed ? now() : null);
+          q.setDue.run(userId, id);
+          q.bump.run(userId);
+        });
         return box.get(id);
       },
 
@@ -490,7 +494,7 @@ export function createStore(db, ownerLogin, now = Date.now) {
        * Stable keys let the extension show each alert once. `next` is when the alerts will next change
        * because of time alone. Both use one read of recent emails.
        */
-      alerts() {
+      alerts({ hotLeads = true } = {}) {
         const out = [];
         const person = q.user.get(userId);
         const messages = recentRows().map((row) => {
@@ -503,13 +507,7 @@ export function createStore(db, ownerLogin, now = Date.now) {
           if (m.muted) continue;
           const item = { id: m.id, recipient: m.recipient, recipients: m.recipients, subject: m.subject };
           const fresh = (at) => now() - at >= NOTIFY_DELAY && now() - at < ALERT_WINDOW;
-          // A hot-lead alert says more than a plain one about the same open, so it replaces it.
-          // Once they've replied, the lead has already turned into a conversation.
-          const hot = m.repliedAt ? [] : m.hot.filter((s) => !m.quiet.has(s.eventId) && fresh(s.at));
-          const hotEvents = new Set(hot.map((s) => s.eventId));
-          for (const { eventId, ...sign } of hot) {
-            out.push({ key: `${m.id}:hot:${sign.type}:${eventId}`, ...sign, type: 'hot', sign: sign.type, ...item });
-          }
+          const plain = new Map();
           for (const kind of ['open', 'click']) {
             const likely = m.events.filter((e) => e.kind === kind && e.signal === 'likely' && !m.quiet.has(e.id) &&
               now() - e.at >= NOTIFY_DELAY);
@@ -518,10 +516,21 @@ export function createStore(db, ownerLogin, now = Date.now) {
               const repeat = i > 0;
               if (repeat && (kind === 'click' || m.everySince === null || e.at - last < REPEAT_GAP)) return;
               last = e.at;
-              if (now() - e.at >= ALERT_WINDOW || (repeat && e.at < m.everySince) || hotEvents.has(e.id)) return;
-              out.push({ key: `${m.id}:${kind}${repeat ? `:${e.id}` : ''}`, type: kind, at: e.at, count: i + 1, ...item });
+              if (now() - e.at >= ALERT_WINDOW || (repeat && e.at < m.everySince)) return;
+              plain.set(e.id, { key: `${m.id}:${kind}${repeat ? `:${e.id}` : ''}`, type: kind, at: e.at, count: i + 1 });
             });
           }
+          // A hot-lead alert says more than a plain one about the same open, so it replaces it. It carries the
+          // plain one for people who turned hot leads off. Once they've replied, it's no longer a lead.
+          const hot = m.repliedAt || !hotLeads ? [] : m.hot.filter((s) => !m.quiet.has(s.eventId) && fresh(s.at));
+          for (const { eventId, ...sign } of hot) {
+            out.push({
+              key: `${m.id}:hot:${sign.type}:${eventId}`, ...sign, type: 'hot', sign: sign.type, ...item,
+              ...(plain.has(eventId) ? { plain: plain.get(eventId) } : {}),
+            });
+          }
+          const replaced = new Set(hot.map((s) => s.eventId));
+          for (const [eventId, alert] of plain) if (!replaced.has(eventId)) out.push({ ...alert, ...item });
           if (m.isDue && now() - m.dueAt < ALERT_WINDOW) out.push({ key: `${m.id}:due:${m.dueAt}`, type: 'reminder', ...item });
         }
         const settled = messages.flatMap((m) => m.events.map((e) => e.at + NOTIFY_DELAY)).filter((t) => t > now());

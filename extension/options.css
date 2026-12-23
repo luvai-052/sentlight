@@ -3,13 +3,7 @@
 @font-face { font-family: "Geist"; src: url("fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   --paper: #eeefe9;
-  --fold-1: var(--paper);
-  --fold-3: #e5e7e0;
-  --fold-4: #dcdfd6;
-  --crease: rgb(35 37 29 / 14%);
   --glass: #fdfdf8;
-  --glass-dialog: #fdfdf8;
-  --glass-solid: #fdfdf8;
   --edge: rgb(255 255 255 / 70%);
   --sheet: #fdfdf8;
   --field: #ffffff;
@@ -42,12 +36,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #0c0f16;
-    --fold-3: #131824;
-    --fold-4: #1a2130;
-    --crease: rgb(170 190 230 / 9%);
     --glass: #131824;
-    --glass-dialog: #161c29;
-    --glass-solid: #131824;
     --edge: rgb(170 190 230 / 5%);
     --sheet: #131824;
     --field: #1a2130;
@@ -79,13 +68,6 @@ body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--text
 ::selection { background: var(--selection, rgb(200 64 42 / 22%)); }
 h1, h2, p { margin: 0; font-weight: 500; }
 p { font-weight: 400; }
-.folds { display: none; }
-.fold-1 { fill: var(--fold-1); }
-.fold-2 { fill: var(--fold-2); }
-.fold-3 { fill: var(--fold-3); }
-.fold-4 { fill: var(--fold-4); }
-.fold-5 { fill: var(--fold-5); }
-.crease { fill: none; stroke: var(--crease); stroke-width: 1.5; }
 
 main { max-width: 640px; margin: 0 auto; padding: 48px 16px; }
 .brand { display: flex; align-items: center; gap: 8px; font: 650 17px/24px var(--display); letter-spacing: -0.01em; }

@@ -104,7 +104,7 @@ async function request(origin, path, { method = 'GET', token, body } = {}) {
     res = await fetch(origin + path, {
       method, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20_000),
       headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(token ? { Authorization: `Bearer ${token}`, 'X-Sentlight-Version': chrome.runtime.getManifest().version } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,

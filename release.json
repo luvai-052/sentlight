@@ -1,5 +1,5 @@
 {
-  "version": "0.12.1",
-  "notes": "Small update: a link to luvai.dev, where you can find more apps by the same developer, on the sign-in page, dashboard and settings.",
+  "version": "0.12.2",
+  "notes": "Fixes: normal open notifications now show when hot-lead alerts are off, and the hover card says when a reply was detected.",
   "importantVersion": "0.9.1"
 }

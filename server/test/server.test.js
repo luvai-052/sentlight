@@ -8,10 +8,9 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { buildExtension, DEFAULT_BRAND, loadRelease, zip } from '../../scripts/build.mjs';
 import { createApp } from '../src/app.js';
 import { clientType } from '../src/classify.js';
-import { isPublicHttps } from '../src/config.js';
 import { hotSigns } from '../src/hot.js';
 import { dashboardFiles, openDatabase } from '../src/node.js';
-import { parseOtherUrls } from '../src/origin.js';
+import { isPublicHttps, parseOtherUrls } from '../src/origin.js';
 import { createPasswords } from '../src/passwords.js';
 import { createStore } from '../src/store.js';
 
@@ -44,7 +43,7 @@ async function stop() {
 beforeEach(() => start());
 afterEach(stop);
 
-const call = (method, path, body, headers = { Authorization: `Bearer ${KEY}` }) =>
+const call = (method, path, body, headers = { Authorization: `Bearer ${KEY}`, 'X-Sentlight-Version': '0.12.0' }) =>
   fetch(origin + path, {
     method,
     headers: { ...headers, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -252,6 +251,26 @@ test('alerts for every open cover later opens only, and treat bursts as one', as
   await call('PATCH', `/api/messages/${m.id}`, { everyOpen: false });
   assert.deepEqual((await alerts()).map((a) => a.key).sort(), [`${m.id}:hot:repeat:3`, `${m.id}:open`]);
   assert.equal((await call('PATCH', `/api/messages/${m.id}`, { everyOpen: 1 })).status, 400);
+});
+
+test('hot leads carry the plain alert they replace, and older extensions only get plain ones', async () => {
+  const m = await send();
+  await call('PATCH', `/api/messages/${m.id}`, { everyOpen: true });
+  for (const wait of [60_000, 600_000, 600_000]) { clock += wait; await visit(m.pixelUrl, GMAIL); }
+  const at = clock;
+  clock += 36_000;
+  const alerts = async (version) => (await (await call('GET', '/api/alerts', null,
+    { Authorization: `Bearer ${KEY}`, ...(version ? { 'X-Sentlight-Version': version } : {}) })).json()).alerts;
+  const plain = { key: `${m.id}:open:3`, type: 'open', at, count: 3 };
+  const hot = (await alerts('0.12.0')).find((a) => a.type === 'hot');
+  assert.deepEqual(hot.plain, plain, 'so nothing is missed with hot-lead alerts turned off');
+  // Versions before 0.12.0 can't show hot leads, and one of them would stop every later notification.
+  for (const version of ['0.11.0', '0.9.1', undefined]) {
+    const old = await alerts(version);
+    assert.ok(old.every((a) => a.type === 'open' && !a.plain), String(version));
+    assert.ok(old.some((a) => a.key === plain.key && a.count === 3), String(version));
+  }
+  assert.ok((await alerts('0.13.0')).some((a) => a.type === 'hot'));
 });
 
 test('hot leads: repeat reads, possible forwards and emails opened again after weeks', () => {

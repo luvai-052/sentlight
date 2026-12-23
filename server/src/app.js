@@ -363,7 +363,10 @@ export function createApp({
         if (!before) throw bad('Invalid page');
         return json(res, 200, { ...box.page({ sentAt: Number(before[1]), id: before[2] }), ...status });
       }
-      const result = alerts ? box.alerts() : null;
+      // Extensions before 0.12.0 can't show hot leads, and getting one stops their other notifications.
+      const extension = req.headers['x-sentlight-version'] ?? '0';
+      const hotLeads = extension.localeCompare('0.12.0', 'en', { numeric: true }) >= 0;
+      const result = alerts ? box.alerts({ hotLeads }) : null;
       const next = alerts ? result.next : box.nextDue();
       const version = `${user.id}.${user.revision}.${Number.isFinite(next) ? next : 0}`;
       return json(res, 200, alerts ? { version, alerts: result.alerts } : { version, ...box.page(), ...status });

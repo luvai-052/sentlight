@@ -1280,6 +1280,54 @@
     }
   };
 
+  tests['Turning off hot-lead alerts brings back the plain alert, once'] = async () => {
+    const originalFetch = window.fetch;
+    const originalCreate = chrome.notifications.create;
+    const settings = mock.data.settings;
+    const shown = [];
+    chrome.notifications.create = async (key, options) => { shown.push({ key, ...options }); };
+    const person = { recipient: 'a@example.com', recipients: ['a@example.com'], subject: 'S' };
+    const plain = { key: 'm:open', type: 'open', at: Date.now(), count: 1 };
+    const hot = { key: 'm:hot:revived:1', type: 'hot', sign: 'revived', quietDays: 20, first: true, at: plain.at, ...person, plain };
+    let alerts;
+    let n = 0;
+    window.fetch = async () => new Response(JSON.stringify({ version: `owner.${n += 1}.0`, alerts }));
+    try {
+      for (const [hotAlerts, title] of [[false, 'Likely opened'], [true, 'Hot lead: first opened 2 weeks after sending']]) {
+        shown.length = 0;
+        mock.data.settings = { ...settings, notifications: true, hotAlerts };
+        mock.data.seen = { account: mock.data.account, keys: [] };
+        alerts = [hot, { ...hot, key: 'm:hot:forward:1', sign: 'forward', country: 'DE' }];
+        await checkAlerts();
+        check(shown[0]?.title === title && shown.length === (hotAlerts ? 2 : 1), `${hotAlerts}: ${shown.map((s) => s.title).join()}`);
+        const before = shown.length;
+        mock.data.settings = { ...mock.data.settings, hotAlerts: !hotAlerts };
+        await checkAlerts();
+        alerts = [{ ...plain, ...person }]; // Once they reply, the server only sends the plain one.
+        await checkAlerts();
+        check(shown.length === before, `shown again: ${shown.map((s) => s.title).join()}`);
+      }
+    } finally {
+      mock.data.settings = settings;
+      window.fetch = originalFetch;
+      chrome.notifications.create = originalCreate;
+    }
+  };
+
+  tests['Hover card says whether a reply was detected or marked'] = async () => {
+    for (const [replyDetected, label] of [[true, 'Reply detected'], [false, 'Marked as replied']]) {
+      await withMessages(() => [tracked({ status: 'replied', repliedAt: AT + 1000, replyDetected })], async () => {
+        const badge = sentRow();
+        await reload();
+        (await until(badge, 'check marks')).dispatchEvent(new PointerEvent('pointerenter'));
+        const card = await until(hoverCard, 'card');
+        check(card.textContent.includes(label), card.textContent);
+        card.remove();
+        stage.replaceChildren();
+      });
+    }
+  };
+
   tests['Notifications show repeat opens, sum up extras and can be tested'] = async () => {
     const originalFetch = window.fetch;
     const originalCreate = chrome.notifications.create;

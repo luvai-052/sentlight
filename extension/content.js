@@ -700,7 +700,7 @@
       } else parts.push(node('p', '', `Sent to ${m.recipients[0]}`));
       parts.push(node('p', '', dateTime.format(m.sentAt)));
       const rows = node('ul');
-      if (m.repliedAt) rows.append(cardRow('Marked as replied', m.repliedAt, 'read'));
+      if (m.repliedAt) rows.append(cardRow(m.replyDetected ? 'Reply detected' : 'Marked as replied', m.repliedAt, 'read'));
       for (const e of m.recent) {
         const label = e.kind === 'click' ? 'Link clicked' : e.signal === 'likely' ? 'Likely opened' : 'Possibly opened';
         rows.append(cardRow(label, e.at, e.signal === 'likely' ? 'read' : 'maybe'));

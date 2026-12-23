@@ -199,7 +199,16 @@ const checkAlerts = () => exclusive(async () => {
   // An account's first check only records what already happened, to avoid a flood of old alerts.
   if (seen?.account === account && enabled) {
     const known = new Set(seen.keys);
-    const fresh = alerts.filter((a) => !known.has(a.key) && (hotAlerts || a.type !== 'hot'));
+    const fresh = [];
+    for (const alert of alerts) {
+      if (known.has(alert.key)) continue;
+      if (alert.type !== 'hot' || hotAlerts) fresh.push(alert);
+      // With hot leads turned off, show the plain alert each one replaced. Two signs can share one open.
+      else if (alert.plain && !known.has(alert.plain.key)) {
+        known.add(alert.plain.key);
+        fresh.push({ ...alert, ...alert.plain });
+      }
+    }
     // With many at once, such as when Chrome starts, sum up the rest so none are missed.
     const shown = fresh.length > 5 ? fresh.slice(0, 4) : fresh;
     for (const alert of shown) await notify(alert.key, describeAlert(alert));
@@ -209,7 +218,7 @@ const checkAlerts = () => exclusive(async () => {
       });
     }
   }
-  await save({ seen: { account, version, keys: alerts.map((a) => a.key) } });
+  await save({ seen: { account, version, keys: alerts.flatMap((a) => (a.plain ? [a.key, a.plain.key] : [a.key])) } });
 });
 
 const ADDRESS_CHECK = 60 * 60_000;
@@ -355,11 +364,11 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 });
 
 /** Keeps only what Gmail's check marks and hover card need. */
-function forGmail({ id, recipient, recipients = [recipient], subject, status, sentAt, repliedAt, pixelToken, events }) {
+function forGmail({ id, recipient, recipients = [recipient], subject, status, sentAt, repliedAt, replyDetected, pixelToken, events }) {
   const counted = events.filter((e) => ['likely', 'possible'].includes(e.signal));
   const count = (kind, signal) => counted.filter((e) => e.kind === kind && e.signal === signal).length;
   return {
-    id, recipients, subject, status, sentAt, repliedAt, pixelToken,
+    id, recipients, subject, status, sentAt, repliedAt, replyDetected, pixelToken,
     opens: count('open', 'likely'),
     possibleOpens: count('open', 'possible'),
     clicks: count('click', 'likely'),

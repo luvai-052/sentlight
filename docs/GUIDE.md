@@ -118,7 +118,7 @@ Sentlight marks an email as a **hot lead**, and sends a Chrome notification, whe
 | May have been forwarded | It's opened in a country it hasn't been opened in before, or on more than two devices per recipient. Gmail and privacy services hide the reader's device and country, so this only works when the recipient's own mail app loads the image, such as Outlook or Thunderbird, or when someone clicks a link. Someone travelling can look the same. This only works on Cloudflare. |
 | Opened again after weeks | The first likely open or click after 14 days or more of silence, counted from sending or from the last likely activity. |
 
-Hot leads are hints, not proof. Each one alerts you once, and replaces the plain open alert for the same open. Muted emails and emails marked as replied don't count. Choose **Hot leads** on the dashboard to see them all, or turn off **Alert me about hot leads** in the extension settings.
+Hot leads are hints, not proof. Each one alerts you once, and replaces the plain open alert for the same open. Muted emails and emails marked as replied don't count. Choose **Hot leads** on the dashboard to see them all, or turn off **Alert me about hot leads** in the extension settings to get the plain alerts instead. Versions before 0.12.0 only get the plain ones.
 
 ### Check marks in Gmail
 
@@ -229,7 +229,7 @@ Then open http://localhost:8790/mock and keep the tab visible until the tests fi
 
 ## Running on another host
 
-Use these steps only if you don't use Cloudflare. Run `npm run build` first so the website has your brand.
+Use these steps only if you don't use Cloudflare. Run `npm run build` first. When you run the server with Node from this project, the website then has your brand.
 
 Recipients' mail apps must be able to reach the server, so a server that's only available on your computer won't work. Choose a host that supports:
 
@@ -239,7 +239,7 @@ Recipients' mail apps must be able to reach the server, so a server that's only 
 
 Run only one copy of the server, and keep it running all the time. If it sleeps, opens may be missed and links may load slowly.
 
-The `server/` folder includes a Dockerfile. Attach the disk at `/data`, and make sure the container's `node` user (ID 1000) can write to it. Then set:
+The `server/` folder includes a Dockerfile. **It only includes that folder**, so a website run with Docker uses the plain Sentlight look and can't offer the extension as a download. Share your `dist/extension` folder with your team instead. Attach the disk at `/data`, and make sure the container's `node` user (ID 1000) can write to it. Then set:
 
 | Setting | Value |
 |---|---|

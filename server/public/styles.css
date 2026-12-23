@@ -11,8 +11,6 @@
   --fold-4: #dcdfd6;
   --crease: rgb(35 37 29 / 14%);
   --glass: #fdfdf8;
-  --glass-dialog: #fdfdf8;
-  --glass-solid: #fdfdf8;
   --edge: rgb(255 255 255 / 70%);
   --sheet: #fdfdf8;
   --field: #ffffff;
@@ -59,8 +57,6 @@
     --fold-4: #1a2130;
     --crease: rgb(170 190 230 / 9%);
     --glass: #131824;
-    --glass-dialog: #161c29;
-    --glass-solid: #131824;
     --edge: rgb(170 190 230 / 5%);
     --sheet: #131824;
     --field: #1a2130;
@@ -105,15 +101,6 @@ ul, ol { list-style: none; }
 strong { font-weight: 500; }
 .sprite { position: absolute; width: 0; height: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-/* Backdrop */
-.folds { display: none; }
-.fold-1 { fill: var(--fold-1); }
-.fold-2 { fill: var(--fold-2); }
-.fold-3 { fill: var(--fold-3); }
-.fold-4 { fill: var(--fold-4); }
-.fold-5 { fill: var(--fold-5); }
-.crease { fill: none; stroke: var(--crease); stroke-width: 1.5; }
 
 /* Materials */
 .glass {

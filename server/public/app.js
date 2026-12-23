@@ -38,7 +38,7 @@ const countryName = (code) => {
 const quietFor = (days) => (days >= 14 ? `${Math.floor(days / 7)} weeks` : `${days} days`);
 /** Plain words for each hot-lead sign. They're patterns in likely activity, so they hint, never prove. */
 function hotText(sign) {
-  if (sign.type === 'repeat') return [`Opened ${sign.reads} separate times`, 'Several reads, hours or days apart, usually mean real interest'];
+  if (sign.type === 'repeat') return [`Opened ${sign.reads} separate times`, 'Several separate reads usually mean real interest'];
   if (sign.type === 'forward') {
     return ['May have been forwarded', sign.country
       ? `Opened in ${countryName(sign.country)} for the first time. It could also be someone travelling`
@@ -481,7 +481,7 @@ function renderDetail() {
   if (entering) $('detail').scrollTop = 0;
 }
 
-// ---------- Keys and team ----------
+// ---------- Team ----------
 
 // A refresh must never close a window while a password is being saved or shown.
 let saving = false;
