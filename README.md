@@ -95,7 +95,7 @@ Open your address and sign in. Choose **Team** to add people, then **Get the ext
 | File | What it controls |
 |---|---|
 | `brand.json` | `name`, `accent` (a hex colour) and `logo` (a square PNG). Shown on the website and in the extension. |
-| `sentlight.config.json` | Your address, admin email, Cloudflare account and how many days to keep history. Made by `npm run setup`, and kept out of git. |
+| `sentlight.config.json` | Your address, admin email, Cloudflare account, time zone and how many days to keep history. Made by `npm run setup`, and kept out of git. |
 | `release.json` | The version and notes your team sees when you publish an extension update. |
 
 Your brand replaces the name Sentlight everywhere your team looks. A small developer tag, *Built by Luvai · More apps at luvai.dev*, stays on the sign-in page, in the corner of the dashboard and in the extension settings. Please keep it. It's how other people find this project.

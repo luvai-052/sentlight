@@ -18,6 +18,12 @@ export function isValidOwner(email, password) {
   return validEmail && length >= MIN_PASSWORD && length <= MAX_PASSWORD;
 }
 
+/** Whether this is a time zone name such as Asia/Kolkata. */
+export function isTimeZone(value) {
+  if (!value || typeof value !== 'string') return false;
+  try { return Boolean(new Intl.DateTimeFormat('en-US', { timeZone: value })); } catch { return false; }
+}
+
 /** Reads OTHER_URLS: more addresses that reach this server, separated by commas. New emails never use them. */
 export function parseOtherUrls(value, baseUrl) {
   const origins = (value || '').split(',').map((item) => item.trim()).filter(Boolean).map((item) => {

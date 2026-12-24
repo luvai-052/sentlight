@@ -12,6 +12,7 @@
     "setup": "node scripts/setup.mjs",
     "build": "node scripts/build.mjs",
     "deploy": "node scripts/deploy.mjs",
+    "start": "node scripts/start.mjs",
     "demo": "npm run demo --prefix server",
     "test": "npm test --prefix server"
   },

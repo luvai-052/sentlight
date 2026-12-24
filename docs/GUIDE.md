@@ -69,7 +69,7 @@ Chrome only allows one-click installs and automatic updates from the Chrome Web 
 | Not active | Has sent a tracked email, but not in the last 7 days |
 | Not started | Hasn't sent a tracked email yet |
 
-Team also shows roughly when each person's extension last connected. The extension connects automatically while Chrome is running, so this doesn't count as activity. Times are shown in whole days, which change at midnight India time (IST). Someone who keeps checking Team could still notice roughly when a person sends their first tracked email of the day. Extension connections from before this feature was added aren't shown. Team also shows who needs to update. If someone uses several Chrome profiles, it shows the oldest version used in about the last 7 days. Versions before 0.8.0 appear as **older or unknown**. After someone updates, it can take a minute or two to change. Tell your team that admins can see this. It's also explained in the website's install steps.
+Team also shows roughly when each person's extension last connected. The extension connects automatically while Chrome is running, so this doesn't count as activity. Times are shown in whole days, which change at midnight in the server's time zone. Set it with `timeZone` in `sentlight.config.json`, using a name such as `Asia/Kolkata`. It's UTC if you don't choose one. Someone who keeps checking Team could still notice roughly when a person sends their first tracked email of the day. Extension connections from before this feature was added aren't shown. Team also shows who needs to update. If someone uses several Chrome profiles, it shows the oldest version used in about the last 7 days. Versions before 0.8.0 appear as **older or unknown**. After someone updates, it can take a minute or two to change. Tell your team that admins can see this. It's also explained in the website's install steps.
 
 | | Member | Admin | Owner |
 |---|---|---|---|
@@ -115,7 +115,7 @@ Sentlight marks an email as a **hot lead**, and sends a Chrome notification, whe
 | Sign | When it appears |
 |---|---|
 | Opened several times | The third separate read. Opens less than 5 minutes apart count as one read. A group email needs one more read for each extra person. |
-| May have been forwarded | It's opened in a country it hasn't been opened in before, or on more than two devices per recipient. Gmail and privacy services hide the reader's device and country, so this only works when the recipient's own mail app loads the image, such as Outlook or Thunderbird, or when someone clicks a link. Someone travelling can look the same. This only works on Cloudflare. |
+| May have been forwarded | It's opened in a country it hasn't been opened in before, or on more than two devices per recipient. Updating a browser, phone or mail app doesn't count as a new device. Gmail and privacy services hide the reader's device and country, so this only works when the recipient's own mail app loads the image, such as Outlook or Thunderbird, or when someone clicks a link. Someone travelling can look the same. This only works on Cloudflare. |
 | Opened again after weeks | The first likely open or click after 14 days or more of silence, counted from sending or from the last likely activity. |
 
 Hot leads are hints, not proof. Each one alerts you once, and replaces the plain open alert for the same open. Muted emails and emails marked as replied don't count. Choose **Hot leads** on the dashboard to see them all, or turn off **Alert me about hot leads** in the extension settings to get the plain alerts instead. Versions before 0.12.0 only get the plain ones.
@@ -196,7 +196,7 @@ Tracking rules vary by location. Some places require **consent before tracking**
 - **Sign-ins:** the server stores only hashes of sign-in tokens. For each extension sign-in, it also stores the extension version and when it was last used (updated about once a day, or when the version changes). Admins can see each person's oldest recent version. Website sign-ins last up to 30 days, and extension sign-ins last up to 180 days. Changing or resetting a password ends that person's earlier sign-ins.
 - **Repeated attempts:** after 10 failed sign-ins for one account in 15 minutes, new sign-ins to that account are blocked until the 15 minutes end. Existing sign-ins keep working. Someone who knows your email could cause this temporary block. The app also limits attempts by network address and across the site. It holds network addresses only in temporary memory and doesn't save them.
 - **Stored for each tracked email:** the sender's account, all recipients (including Cc and Bcc), subject, tracked links, activity times, the type of mail app or service, reminder and alert settings, replies you mark or Sentlight detects, and the times you or a teammate viewed it. It doesn't record which teammate.
-- **For spotting forwards:** when a recipient's own mail app or browser loads the image or follows a link, the server saves the country (from Cloudflare) and a 12-character code made from their browser details and the email's ID. The code can't be turned back into browser details, and the same browser gets a different code on every email, so it can't follow anyone between emails. Neither is saved for opens through Gmail or privacy services.
+- **For spotting forwards:** when a recipient's own mail app or browser loads the image or follows a link, the server saves the country (from Cloudflare) and a 12-character code made from their browser details, without version numbers, and the email's ID. The code can't be turned back into browser details, and the same browser gets a different code on every email, so it can't follow anyone between emails. Neither is saved for opens through Gmail or privacy services.
 - **Not stored by the app:** email text, attachments, locations more precise than a country, or browser details. IP addresses aren't saved either. Your hosting provider may keep its own access logs, which can include IP addresses and tracking URLs.
 - **Kept after deletion:** link destinations stay in the database after an email's history or its sender's account is deleted, or the history expires. They're no longer connected to the email, but links already in inboxes need them to work.
 - **Encryption:** the app doesn't encrypt its database. Choose a host with encrypted disks, and limit who can access the disk and its backups.
@@ -229,7 +229,7 @@ Then open http://localhost:8790/mock and keep the tab visible until the tests fi
 
 ## Running on another host
 
-Use these steps only if you don't use Cloudflare. Run `npm run build` first. When you run the server with Node from this project, the website then has your brand.
+Use these steps only if you don't use Cloudflare. Put your name, colour and logo in `brand.json` first. The logo must be a file inside this project.
 
 Recipients' mail apps must be able to reach the server, so a server that's only available on your computer won't work. Choose a host that supports:
 
@@ -239,7 +239,7 @@ Recipients' mail apps must be able to reach the server, so a server that's only 
 
 Run only one copy of the server, and keep it running all the time. If it sleeps, opens may be missed and links may load slowly.
 
-The `server/` folder includes a Dockerfile. **It only includes that folder**, so a website run with Docker uses the plain Sentlight look and can't offer the extension as a download. Share your `dist/extension` folder with your team instead. Attach the disk at `/data`, and make sure the container's `node` user (ID 1000) can write to it. Then set:
+With Docker, build the image from the project's main folder, which has the Dockerfile. With Node, run `npm start` there. Each time it starts, it builds the website with your brand and the extension for your `BASE_URL`, so your team can download the extension from the website. Attach the disk at `/data`, and make sure the container's `node` user (ID 1000) can write to it. Then set:
 
 | Setting | Value |
 |---|---|
@@ -251,10 +251,11 @@ The `server/` folder includes a Dockerfile. **It only includes that folder**, so
 | `HOST` | `0.0.0.0` on most hosts. The Dockerfile sets this. The default, `127.0.0.1`, only accepts local connections. |
 | `PORT` | Optional. Defaults to `8787`; many hosts set it for you. |
 | `RETENTION_DAYS` | Optional. Days to keep history. Defaults to `180`. |
+| `TIME_ZONE` | Optional. When a new day starts on the Team page, such as `Asia/Kolkata`. Defaults to `UTC`. |
 
 If you don't set `OWNER_PASSWORD`, the server creates one and saves it as `owner-password.txt` in the data folder. If you don't set `OWNER_EMAIL`, the owner signs in as `owner@sentlight.local`. To change the owner's email or password, update the setting or file and restart the server. Only the owner is signed out.
 
-**Using Railway:** set the service's root directory to the `server` folder, and attach a volume at `/data`. Railway mounts volumes as root, so also set `RAILWAY_RUN_UID` to `0`. This runs the app as root inside its container. Turn off sleep or serverless mode. This setup hasn't been tested yet.
+**Using Railway:** keep the service's root directory as the main folder, and attach a volume at `/data`. Railway mounts volumes as root, so also set `RAILWAY_RUN_UID` to `0`. This runs the app as root inside its container. Turn off sleep or serverless mode. This setup hasn't been tested yet.
 
 **Upgrading from the single-person version:** back up the data folder first, then start the new version. Existing history moves to the owner's account, and links in sent emails keep working. Update the extension too, then sign in again in its settings. Don't go back to the old version with an upgraded database, because **the old version doesn't keep accounts private**.
 

@@ -5,6 +5,16 @@ export const SESSION_GAP = 5 * 60_000; // Mail apps can load an image several ti
 export const HOT_READS = 3;
 export const QUIET_DAYS = 14;
 
+// Codes made since browser versions were ignored start with this. Older codes can't be compared with them.
+export const DEVICE_PREFIX = 'v2-';
+
+/** Browser details without version numbers, so an update to the same browser or phone isn't a new device. */
+export const deviceName = (ua) => ua
+  .replace(/\/[^\s;(),]*\d[^\s;(),]*/g, '') // Chrome/140.0, Build/UP1A.231005
+  .replace(/\b(Android|OS X|OS|NT|Outlook|MSOffice|rv:) ?\d[\d._]*/gi, '$1') // Android 15, iPhone OS 18_1, rv:140.0
+  .replace(/(?<![\w.-])\d+(?:[._]\d+)+(?![\w-])/g, '') // Any other dotted version
+  .replace(/\s+/g, ' ').trim();
+
 /**
  * events: classified events, oldest first, with `device` and `country` where known.
  * Returns signs in time order: { type: 'repeat' | 'forward' | 'revived', at, eventId, ...details }.
@@ -29,13 +39,15 @@ export function hotSigns(events, sentAt, recipientCount = 1) {
   // Possibly forwarded: a new country, or more devices than the recipients would usually use.
   // Gmail and privacy services hide the reader's device and place, so only direct loads count here.
   const places = new Set();
-  const devices = new Set();
+  // Someone's old and new codes would look like two devices, so each kind is counted separately.
+  const devices = { old: new Set(), new: new Set() };
   for (const e of likely) {
     if (!e.device) continue;
     const newPlace = Boolean(e.country) && places.size > 0 && !places.has(e.country);
     if (e.country) places.add(e.country);
-    devices.add(e.device);
-    if ((newPlace && places.size > recipientCount) || devices.size > recipientCount * 2) {
+    const kind = devices[e.device.startsWith(DEVICE_PREFIX) ? 'new' : 'old'];
+    kind.add(e.device);
+    if ((newPlace && places.size > recipientCount) || kind.size > recipientCount * 2) {
       signs.push({ type: 'forward', at: e.at, eventId: e.id, country: newPlace ? e.country : null });
       break;
     }

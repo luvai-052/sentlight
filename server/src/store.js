@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { classify, hasTeamView, TEAM_RESULT } from './classify.js';
-import { hotSigns } from './hot.js';
+import { classify, hasTeamView, SELF_WINDOW, TEAM_RESULT } from './classify.js';
+import { DEVICE_PREFIX, deviceName, hotSigns } from './hot.js';
 
 export const OWNER = 'owner';
 
@@ -14,7 +14,6 @@ function neverTrackEntries(email) {
 }
 const DAY = 86_400_000;
 const TEMPORARY_PASSWORD = 3 * DAY;
-const IST = 5.5 * 3_600_000; // India is always 5 hours 30 minutes ahead of UTC.
 const ACTIVE_DAYS = 7; // Someone is active if they sent a tracked email this recently.
 const VERSION_WINDOW = 7 * DAY; // Ignores sign-ins that haven't been used recently.
 const SEEN_EVERY = 3_600_000; // The extension checks in every minute, so only save that once an hour.
@@ -41,7 +40,8 @@ const hashKey = (key) => createHash('sha256').update(key).digest('hex');
  * `db` is a small wrapper with exec, prepare, transaction and close. Node and Cloudflare each
  * provide one, so both share every account and privacy rule below.
  */
-export function createStore(db, ownerLogin, now = Date.now) {
+export function createStore(db, ownerLogin, now = Date.now, { timeZone = 'UTC' } = {}) {
+  const calendar = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric' });
   // The owner's sign-in comes from the server settings and is never saved in the database.
   const owner = { email: ownerLogin.email.trim().toLowerCase(), password: ownerLogin.password.trim() };
   const { transaction } = db;
@@ -256,7 +256,11 @@ export function createStore(db, ownerLogin, now = Date.now) {
     addEvent: db.prepare('INSERT INTO events (message_id, kind, link_token, at, client, own, device, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
     views: db.prepare('SELECT at, team FROM self_views WHERE message_id = ?'),
     lastView: db.prepare('SELECT max(at) AS at FROM self_views WHERE message_id = ? AND team = ?'),
-    countTeamViews: db.prepare('SELECT count(*) AS n FROM self_views WHERE message_id = ? AND team = 1'),
+    countViews: db.prepare('SELECT count(*) AS n FROM self_views WHERE message_id = ? AND team = ?'),
+    // Views far from any open or click don't affect results.
+    trimViews: db.prepare(`DELETE FROM self_views WHERE message_id = ? AND team = 0 AND at < ? AND NOT EXISTS (
+      SELECT 1 FROM events e WHERE e.message_id = self_views.message_id
+        AND e.at BETWEEN self_views.at - ${SELF_WINDOW} AND self_views.at + ${SELF_WINDOW})`),
     addView: db.prepare('INSERT INTO self_views (message_id, at, team) VALUES (?, ?, ?)'),
 
     user: db.prepare('SELECT * FROM users WHERE id = ?'),
@@ -338,7 +342,7 @@ export function createStore(db, ownerLogin, now = Date.now) {
   function addEvent(m, kind, linkToken, client, own, from = {}) {
     if (q.countEvents.get(m.id).n >= MAX_EVENTS) return;
     const direct = client === 'direct' && !own;
-    const device = direct && from.ua ? createHash('sha256').update(`${m.id}\n${from.ua}`).digest('base64url').slice(0, 12) : null;
+    const device = direct && from.ua ? DEVICE_PREFIX + createHash('sha256').update(`${m.id}\n${deviceName(from.ua)}`).digest('base64url').slice(0, 12) : null;
     const country = direct && /^[A-Z]{2}$/.test(from.country ?? '') && !['XX', 'T1'].includes(from.country) ? from.country : null;
     transaction(() => {
       q.addEvent.run(m.id, kind, linkToken, now(), client, own ? 1 : 0, device, country);
@@ -471,8 +475,11 @@ export function createStore(db, ownerLogin, now = Date.now) {
         if (!m) return;
         const team = own ? 0 : 1;
         if (now() - (q.lastView.get(m.id, team).at ?? 0) <= 1000) return;
-        if (team && q.countTeamViews.get(m.id).n >= MAX_VIEWS) return;
+        const full = q.countViews.get(m.id, team).n >= MAX_VIEWS;
+        // A teammate can't keep hiding opens forever. The sender's own views always count, so old ones make room.
+        if (team && full) return;
         transaction(() => {
+          if (full) q.trimViews.run(m.id, now() - 2 * SELF_WINDOW);
           q.addView.run(m.id, now(), team);
           q.clearResults.run(m.id);
           q.bump.run(m.user_id);
@@ -557,11 +564,14 @@ export function createStore(db, ownerLogin, now = Date.now) {
   };
   const isExpired = (u) => Boolean(u.must_change) && u.id !== OWNER && (u.temporary_until ?? 0) <= now();
   /**
-   * Compares calendar days in India (IST). Counting 24-hour periods would change exactly a day after someone's
+   * Compares calendar days in the server's time zone. Counting 24-hour periods would change exactly a day after someone's
    * last email, which would reveal when they sent it.
    */
   function activity(u) {
-    const day = (at) => Math.floor((at + IST) / DAY);
+    const day = (at) => {
+      const part = Object.fromEntries(calendar.formatToParts(at).map((p) => [p.type, Number(p.value)]));
+      return Date.UTC(part.year, part.month - 1, part.day) / DAY;
+    };
     const daysAgo = (at) => (at ? Math.max(0, day(now()) - day(at)) : null);
     const trackedDaysAgo = daysAgo(u.tracked_at);
     let status = 'new';

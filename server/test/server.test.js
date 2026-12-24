@@ -5,10 +5,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { buildExtension, DEFAULT_BRAND, loadRelease, zip } from '../../scripts/build.mjs';
+import { buildExtension, buildSite, DEFAULT_BRAND, loadRelease, zip } from '../../scripts/build.mjs';
 import { createApp } from '../src/app.js';
 import { clientType } from '../src/classify.js';
-import { hotSigns } from '../src/hot.js';
+import { deviceName, hotSigns } from '../src/hot.js';
 import { dashboardFiles, openDatabase } from '../src/node.js';
 import { isPublicHttps, parseOtherUrls } from '../src/origin.js';
 import { createPasswords } from '../src/passwords.js';
@@ -330,6 +330,76 @@ test('forwards are spotted from the reader, without saving browser details', asy
   // Only a short per-email code is saved, never the user agent itself.
   const saved = JSON.stringify(store.mailbox('owner').get(m.id)) + JSON.stringify(await details(m.id));
   assert.ok(!saved.includes('Firefox') && !saved.includes('Chrome'));
+});
+
+test('a browser or phone update is not a new device, and older device codes never add to newer ones', async () => {
+  const m = await send();
+  const read = (ua) => { clock += 60_000; store.recordOpen(m.pixelToken, 'direct', false, { ua, country: 'IN' }); };
+  const chrome = (v) => `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v} Safari/537.36`;
+  const iphone = (os, v) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v} Mobile/15E148 Safari/604.1`;
+  const outlook = (v) => `Microsoft Office/16.0 (Windows NT 10.0; Microsoft Outlook ${v}; Pro)`;
+  const firefox = (v) => `Mozilla/5.0 (X11; Linux x86_64; rv:${v}) Gecko/20100101 Firefox/${v}`;
+  for (const v of ['140.0.0.0', '141.0.0.0', '142.0.7444.60']) read(chrome(v));
+  read(iphone('18_1', '18.1'));
+  read(iphone('26_0_1', '26.0'));
+  assert.deepEqual((await details(m.id)).hot.filter((s) => s.type === 'forward'), [], 'updates');
+  read(firefox('140.0'));
+  assert.equal((await details(m.id)).hot.filter((s) => s.type === 'forward').length, 1, 'a third kind of browser still counts');
+
+  const codes = (uas) => new Set(uas.map(deviceName)).size;
+  assert.equal(codes([outlook('16.0.17628'), outlook('16.0.18000')]), 1);
+  assert.equal(codes([firefox('140.0'), firefox('141.0')]), 1);
+  const android = (model, os) => `Mozilla/5.0 (Linux; Android ${os}; ${model} Build/UP1A.${os}) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36`;
+  assert.equal(codes([android('Pixel 8', 15), android('Pixel 8', 16)]), 1);
+  assert.equal(codes([android('Pixel 8', 15), android('Pixel 9', 15), android('SM-G991B', 15), android('SM-S921B', 15)]), 4, 'phone models still differ');
+
+  // Emails opened before this change have codes of the old kind.
+  const at = 1_000_000;
+  const open = (id, device) => ({ id, kind: 'open', signal: 'likely', at: at + id * 60_000, device });
+  const forwards = (devices) => hotSigns(devices.map((d, i) => open(i + 1, d)), at).filter((s) => s.type === 'forward').length;
+  assert.equal(forwards(['laptop', 'phone', 'v2-laptop', 'v2-phone']), 0);
+  assert.equal(forwards(['laptop', 'v2-laptop', 'v2-phone', 'v2-other']), 1);
+});
+
+test("your own views stay limited, without counting later ones as the recipient's", () => {
+  const db = openDatabase(':memory:');
+  const saved = createStore(db, OWNER, () => clock);
+  const box = saved.mailbox('owner');
+  const m = box.create({ recipients: ['sam@example.com'], subject: 'Hello', links: [], reminderDays: 0 });
+  box.markSent(m.id, clock);
+  const count = () => db.prepare('SELECT count(*) AS n FROM self_views').get().n;
+  clock += 60_000;
+  saved.recordOpen(m.pixelToken, 'gmail-proxy', false);
+  clock += 5000;
+  box.selfView({ pixelToken: m.pixelToken });
+  assert.equal(box.get(m.id).opens, 0);
+  for (let i = 0; i < 1200; i++) { clock += 40_000; box.selfView({ pixelToken: m.pixelToken }); }
+  assert.ok(count() <= 500, `${count()} views saved`);
+  assert.equal(box.get(m.id).opens, 0, 'the view that explains an open is kept');
+  clock += 40_000;
+  saved.recordOpen(m.pixelToken, 'gmail-proxy', false);
+  clock += 5000;
+  box.selfView({ pixelToken: m.pixelToken });
+  assert.equal(box.get(m.id).opens, 0, 'later own views still work');
+  saved.close();
+});
+
+test('the site and extension can be built from the server settings alone', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sentlight-'));
+  try {
+    const brand = { ...DEFAULT_BRAND, name: 'Acme Mail' };
+    buildSite({ url: 'https://track.acme.example', oldUrls: ['https://old.acme.example'] }, brand, dir);
+    assert.match(readFileSync(join(dir, 'public', 'index.html'), 'utf8'), /Acme Mail/);
+    assert.match(readFileSync(join(dir, 'extension', 'background.js'), 'utf8'), /SERVER = 'https:\/\/track\.acme\.example'/);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'public', 'extension.json'), 'utf8')).version, loadRelease().version);
+    assert.ok(readdirSync(join(dir, 'public')).includes('sentlight-extension.zip'));
+    // Without a public address there's nothing an extension could connect to.
+    buildSite(null, brand, dir);
+    assert.ok(!readdirSync(join(dir, 'public')).includes('sentlight-extension.zip'));
+    assert.deepEqual(readdirSync(dir), ['public']);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test('the default for new emails is chosen when sending, and clicks only alert once', async () => {

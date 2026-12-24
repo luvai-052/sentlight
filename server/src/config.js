@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isPublicHttps, isValidOwner, parseOtherUrls } from './origin.js';
+import { isPublicHttps, isTimeZone, isValidOwner, parseOtherUrls } from './origin.js';
 import { MAX_PASSWORD, MIN_PASSWORD } from './passwords.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,6 +22,9 @@ export function loadConfig(env = process.env) {
     throw new Error('RETENTION_DAYS must be a whole number of at least 1');
   }
 
+  const timeZone = env.TIME_ZONE || 'UTC';
+  if (!isTimeZone(timeZone)) throw new Error('TIME_ZONE must be a name such as Asia/Kolkata');
+
   const ownerEmail = (env.OWNER_EMAIL || 'owner@sentlight.local').trim().toLowerCase();
   let ownerPassword = (env.OWNER_PASSWORD || '').trim();
   let passwordFile = null;
@@ -37,7 +40,7 @@ export function loadConfig(env = process.env) {
   }
 
   return {
-    port, passwordFile, retentionDays,
+    port, passwordFile, retentionDays, timeZone,
     owner: { email: ownerEmail, password: ownerPassword },
     host: env.HOST || '127.0.0.1',
     baseUrl: url.origin,

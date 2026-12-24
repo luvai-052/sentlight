@@ -1,4 +1,4 @@
-const SELF_WINDOW = 30_000;
+export const SELF_WINDOW = 30_000;
 const INSTANT_WINDOW = 10_000;
 const BURST_WINDOW = 2_000;
 

@@ -7,6 +7,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync,
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
+import { isTimeZone } from '../server/src/origin.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...parts) => join(ROOT, ...parts);
@@ -34,11 +35,12 @@ export function loadBrand(file = at('brand.json')) {
 
 export function loadConfig(file = at('sentlight.config.json')) {
   if (!existsSync(file)) throw new Error('sentlight.config.json is missing. Run `npm run setup` first.');
-  const config = { workerName: 'sentlight', oldUrls: [], retentionDays: 180, cloudflareAccountId: '', ...readJson(file) };
+  const config = { workerName: 'sentlight', oldUrls: [], retentionDays: 180, timeZone: 'UTC', cloudflareAccountId: '', ...readJson(file) };
   config.url = String(config.url || '').replace(/\/+$/, '');
   if (!/^https:\/\/[a-z0-9.-]+$/i.test(config.url)) throw new Error('sentlight.config.json: url must look like https://track.example.com');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(config.ownerEmail || '')) throw new Error('sentlight.config.json: ownerEmail must be an email address');
   if (!/^[a-z0-9-]{1,54}$/.test(config.workerName)) throw new Error('sentlight.config.json: workerName must be lowercase letters, numbers and dashes');
+  if (!isTimeZone(config.timeZone)) throw new Error('sentlight.config.json: timeZone must be a name such as Asia/Kolkata');
   for (const old of config.oldUrls) if (!/^https:\/\/[a-z0-9.-]+$/i.test(old)) throw new Error(`sentlight.config.json: ${old} in oldUrls isn't an address`);
   return config;
 }
@@ -174,6 +176,7 @@ export function wranglerConfig(config) {
     migrations: [{ tag: 'v1', new_sqlite_classes: ['SentlightServer'] }],
     vars: {
       RETENTION_DAYS: String(config.retentionDays),
+      TIME_ZONE: config.timeZone,
       BASE_URL: config.url,
       OTHER_URLS: config.oldUrls.join(','),
       OWNER_EMAIL: config.ownerEmail,
@@ -182,13 +185,22 @@ export function wranglerConfig(config) {
   };
 }
 
-export function build({ config = loadConfig(), brand = loadBrand(), quiet = false } = {}) {
+/** The website with the extension as a download. Without an address, only the website. */
+export function buildSite(config, brand, out = at('dist')) {
   const release = loadRelease();
-  mkdirSync(at('dist'), { recursive: true });
-  buildPublic(brand, at('dist', 'public'));
-  buildExtension(config, brand, at('dist', 'extension'));
-  writeFileSync(at('dist', 'public', 'sentlight-extension.zip'), zip(at('dist', 'extension'), `${brand.name} Extension`));
-  writeFileSync(at('dist', 'public', 'extension.json'), `${JSON.stringify(release, null, 2)}\n`);
+  mkdirSync(out, { recursive: true });
+  buildPublic(brand, join(out, 'public'));
+  rmSync(join(out, 'extension'), { recursive: true, force: true });
+  if (config) {
+    buildExtension(config, brand, join(out, 'extension'));
+    writeFileSync(join(out, 'public', 'sentlight-extension.zip'), zip(join(out, 'extension'), `${brand.name} Extension`));
+    writeFileSync(join(out, 'public', 'extension.json'), `${JSON.stringify(release, null, 2)}\n`);
+  }
+  return release;
+}
+
+export function build({ config = loadConfig(), brand = loadBrand(), quiet = false } = {}) {
+  const release = buildSite(config, brand);
   writeFileSync(at('server', 'wrangler.jsonc'),
     `// Made by \`npm run build\` from sentlight.config.json. Edit that file instead.\n${JSON.stringify(wranglerConfig(config), null, 2)}\n`);
   if (!quiet) console.log(`Built ${brand.name} ${release.version} for ${config.url}`);

@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { isTimeZone } from '../server/src/origin.js';
 import { build, loadBrand, ROOT } from './build.mjs';
 
 const CONFIG = join(ROOT, 'sentlight.config.json');
@@ -87,13 +88,16 @@ const accent = await ask('Button colour, as a hex code', brand.accent || '#c8402
   (/^#[0-9a-f]{6}$/i.test(v) ? '' : 'Use a hex colour such as #c8402a'));
 const logo = await ask('Logo, as the path to a square PNG (optional)', brand.logo ? brand.logo.replace(`${ROOT}/`, '') : '', (v) =>
   (!v || (/\.png$/i.test(v) && existsSync(resolve(ROOT, v))) ? '' : "Can't find that PNG file"));
+const timeZone = await ask('Time zone, for when a new day starts on the Team page',
+  saved.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', (v) =>
+    (isTimeZone(v) ? '' : 'Use a name like Asia/Kolkata or America/New_York'));
 
 writeFileSync(BRAND, `${JSON.stringify({ name, accent: accent.toLowerCase() === '#c8402a' ? '' : accent, logo }, null, 2)}\n`);
 
 // --dry-run stops here: it saves your answers and builds, without touching Cloudflare.
 if (process.argv.includes('--dry-run')) {
   const config = { ...saved, url: url || saved.url || 'https://sentlight.your-subdomain.workers.dev', ownerEmail,
-    workerName: saved.workerName || 'sentlight', oldUrls: saved.oldUrls || [], retentionDays: saved.retentionDays || 180 };
+    workerName: saved.workerName || 'sentlight', oldUrls: saved.oldUrls || [], retentionDays: saved.retentionDays || 180, timeZone };
   writeFileSync(CONFIG, `${JSON.stringify(config, null, 2)}\n`);
   build({ config, brand: loadBrand(BRAND) });
   console.log(dim('Dry run: nothing was deployed.'));
@@ -129,6 +133,7 @@ const config = {
   cloudflareAccountId: accountId,
   oldUrls: saved.oldUrls || [],
   retentionDays: saved.retentionDays || 180,
+  timeZone,
 };
 const save = () => writeFileSync(CONFIG, `${JSON.stringify(config, null, 2)}\n`);
 

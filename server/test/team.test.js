@@ -8,6 +8,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { openDatabase } from '../src/node.js';
 import { createPasswords } from '../src/passwords.js';
+import { isTimeZone } from '../src/origin.js';
 import { createStore } from '../src/store.js';
 
 const OWNER = { email: 'owner@team.example', password: 'owner-test-password' };
@@ -22,7 +23,7 @@ let clock, store, server, origin;
 
 beforeEach(async () => {
   clock = 1_800_000_000_000;
-  store = createStore(openDatabase(':memory:'), OWNER, () => clock);
+  store = createStore(openDatabase(':memory:'), OWNER, () => clock, { timeZone: 'Asia/Kolkata' });
   web = new Map();
   ids = new Map();
   OWNER_KEY = tokens('owner');
@@ -629,6 +630,32 @@ test("admins can't work out when an email was sent by watching for the day to ch
     clock = high;
   }
   assert.deepEqual(changesAt, Array(3).fill('18:30:00.000Z'), 'always midnight IST');
+});
+
+test('activity days follow the chosen time zone, including clock changes', () => {
+  const HOUR = 3_600_000;
+  const daysAgo = (timeZone, sent, later) => {
+    let at = Date.parse(sent);
+    const saved = createStore(openDatabase(':memory:'), OWNER, () => at, timeZone ? { timeZone } : {});
+    const box = saved.mailbox('owner');
+    const m = box.create({ recipients: ['sam@example.com'], subject: 'Hello', links: [], reminderDays: 0 });
+    box.markSent(m.id, at);
+    at = Date.parse(later);
+    const days = saved.users.list().find((u) => u.id === 'owner').activity.trackedDaysAgo;
+    saved.close();
+    return days;
+  };
+  const switches = (zone, midnight) => {
+    const at = Date.parse(midnight);
+    const sent = new Date(at - 3 * HOUR).toISOString();
+    assert.equal(daysAgo(zone, sent, new Date(at - 1).toISOString()), 0, `${zone} before midnight`);
+    assert.equal(daysAgo(zone, sent, midnight), 1, `${zone} at midnight`);
+  };
+  switches(undefined, '2026-06-10T00:00:00.000Z'); // UTC unless a time zone is chosen
+  switches('Asia/Kolkata', '2026-06-10T18:30:00.000Z');
+  switches('America/New_York', '2026-01-10T05:00:00.000Z');
+  switches('America/New_York', '2026-06-10T04:00:00.000Z');
+  assert.ok(isTimeZone('Europe/London') && !isTimeZone('Mars/Base') && !isTimeZone('') && !isTimeZone(undefined));
 });
 
 test('temporary passwords expire after 3 days', async () => {

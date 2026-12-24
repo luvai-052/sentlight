@@ -1,0 +1,17 @@
+# Private settings and data never go into the image
+sentlight.config.json
+server/wrangler.jsonc
+**/.env*
+**/.dev.vars*
+**/data
+**/.wrangler
+
+.git
+**/node_modules
+**/.DS_Store
+dist
+docs
+server/test
+server/demo.js
+test-gmail
+test-chrome

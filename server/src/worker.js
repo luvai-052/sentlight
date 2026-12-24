@@ -1,7 +1,7 @@
 // Runs Sentlight on Cloudflare, using the same accounts, privacy rules and API as the Node version.
 import { DurableObject } from 'cloudflare:workers';
 import { createApp } from './app.js';
-import { isPublicHttps, isValidOwner, parseOtherUrls } from './origin.js';
+import { isPublicHttps, isTimeZone, isValidOwner, parseOtherUrls } from './origin.js';
 import { createStore } from './store.js';
 
 const DAY = 86_400_000;
@@ -85,7 +85,7 @@ export class SentlightServer extends DurableObject {
       }),
       transaction: (work) => ctx.storage.transactionSync(work),
       close() {},
-    }, { email: env.OWNER_EMAIL, password: env.OWNER_PASSWORD });
+    }, { email: env.OWNER_EMAIL, password: env.OWNER_PASSWORD }, Date.now, { timeZone: isTimeZone(env.TIME_ZONE) ? env.TIME_ZONE : 'UTC' });
 
     ctx.blockConcurrencyWhile(async () => {
       if (await ctx.storage.getAlarm() === null) await ctx.storage.setAlarm(Date.now() + DAY);

@@ -5,7 +5,7 @@ import { dashboardFiles, openDatabase } from './src/node.js';
 import { createStore } from './src/store.js';
 
 const config = loadConfig();
-const store = createStore(openDatabase(config.dbPath), config.owner);
+const store = createStore(openDatabase(config.dbPath), config.owner, Date.now, { timeZone: config.timeZone });
 store.purge(config.retentionDays);
 setInterval(() => store.purge(config.retentionDays), 12 * 3_600_000).unref();
 

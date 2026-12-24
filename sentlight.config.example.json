@@ -4,5 +4,6 @@
   "workerName": "sentlight",
   "cloudflareAccountId": "",
   "oldUrls": [],
-  "retentionDays": 180
+  "retentionDays": 180,
+  "timeZone": "UTC"
 }
